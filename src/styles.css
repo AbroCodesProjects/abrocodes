@@ -30,6 +30,7 @@ button { color: inherit; }
 /* Header */
 .site-header { position: fixed; z-index: 30; top: 20px; left: 50%; transform: translateX(-50%); width: min(1120px, calc(100% - 40px)); display: flex; align-items: center; justify-content: space-between; padding: 9px 10px 9px 17px; background: rgba(19, 21, 21, .8); border: 1px solid rgba(239, 239, 232, .2); border-radius: 999px; backdrop-filter: blur(18px); box-shadow: 0 12px 36px rgba(0, 0, 0, .18); }
 .wordmark { display: inline-flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 700; letter-spacing: -.03em; }
+.wordmark-logo { border-radius: 50%; object-fit: cover; }
 .wordmark-mark { display: grid; width: 28px; height: 28px; place-items: center; border: 1px solid var(--acid); color: var(--acid); border-radius: 8px 8px 8px 2px; font-family: var(--serif); font-size: 17px; font-style: italic; }
 .desktop-nav { display: flex; align-items: center; gap: 5px; }
 .desktop-nav a { display: inline-flex; align-items: center; gap: 6px; padding: 10px 13px; color: #b8bbb6; font-size: 12px; font-weight: 600; border-radius: 999px; transition: color .25s ease, background .25s ease, transform .25s ease; }
