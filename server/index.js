@@ -19,7 +19,18 @@ let pool = null
 let databaseState = configuredDatabaseUrl ? 'connecting' : 'not-configured'
 
 function externalSslConfig(connectionString) {
-  return /localhost|127\.0\.0\.1/.test(connectionString) ? false : { rejectUnauthorized: false }
+  try {
+    const parsed = new URL(connectionString)
+    if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1' || parsed.searchParams.get('sslmode') === 'disable') return false
+  } catch {
+    return { rejectUnauthorized: false }
+  }
+  return { rejectUnauthorized: false }
+}
+
+function safeDatabaseError(error) {
+  const message = String(error?.message || '').replace(configuredDatabaseUrl || '', '[redacted]')
+  return message.replace(/password=[^&\s]+/gi, 'password=[redacted]').slice(0, 240)
 }
 
 async function connectDatabase() {
@@ -52,7 +63,7 @@ async function connectDatabase() {
     console.log('Content store: PostgreSQL connected')
   } catch (error) {
     databaseState = 'unavailable'
-    console.warn(`Content store: PostgreSQL unavailable (${error.code || 'connection error'}); using local fallback`)
+    console.warn(`Content store: PostgreSQL unavailable (${error.code || error.name || 'connection error'}: ${safeDatabaseError(error)}); using local fallback`)
     await pool.end().catch(() => {})
     pool = null
   }
