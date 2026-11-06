@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowDownRight, ArrowUpRight, Check, Clipboard, Mail, Menu, X } from 'lucide-react'
 import AdminPage from './Admin.jsx'
 import { DEFAULT_CONTENT } from './content.js'
+import logoImage from './abrocodes_logo.webp' 
 
 const PROFILE_EMAIL = DEFAULT_CONTENT.settings.email
 
@@ -102,7 +103,10 @@ function Portfolio() {
     <div className="site-shell">
       <div className="grain" aria-hidden="true" />
       <header className="site-header">
-        <a className="wordmark" href="#home" aria-label="Abrocodes home"><span className="wordmark-mark">A</span><span>{content.settings?.displayName || 'abrocodes'}</span></a>
+        <a className="wordmark" href="#home" aria-label="Abrocodes home">
+  <img src={logoImage} alt="Abrocodes logo" className="wordmark-logo" width="32" height="32" />
+  <span>{content.settings?.displayName || 'abrocodes'}</span>
+</a>
         <nav className={`desktop-nav ${menuOpen ? 'is-open' : ''}`} aria-label="Primary navigation">
           {navItems.map((item) => <a key={item.key} className={activeSection === item.key ? 'active' : ''} href={item.href} onClick={closeMenu}>{item.label}</a>)}
           <a className="nav-talk" href="#contact" onClick={closeMenu}>Let&apos;s talk <ArrowUpRight size={15} strokeWidth={2.2} /></a>
@@ -169,7 +173,27 @@ function Portfolio() {
         <section className="contact section-pad" id="contact"><div className="contact-card"><div className="contact-topline"><p className="section-kicker">04 / Let&apos;s make something useful</p><span className="contact-status"><span className="pulse-dot" /> Open to good problems</span></div><div className="contact-layout"><div className="contact-heading"><h2>{content.contact.heading}<br /><em>{content.contact.headingAccent}</em></h2><p>{content.contact.description}</p><a className="contact-email" href={`mailto:${profileEmail}`}>{profileEmail} <ArrowUpRight size={18} /></a></div><form className="contact-form" onSubmit={submitForm}><label><span>Your name</span><input name="name" value={formState.name} onChange={updateField} placeholder="Jane / Company" autoComplete="name" /></label><label><span>Email address</span><input name="email" type="email" value={formState.email} onChange={updateField} placeholder="you@company.com" autoComplete="email" /></label><label><span>What are we making?</span><textarea name="message" value={formState.message} onChange={updateField} placeholder="A short note about the project, problem, or possibility..." rows="4" /></label>{formStatus && <p className={`form-status ${formStatus.startsWith('Please') ? 'error' : ''}`} role="status">{formStatus}</p>}<button className="button button-light form-submit" type="submit">Send enquiry <ArrowUpRight size={17} /></button></form></div></div></section>
       </main>
 
-      <footer className="site-footer section-pad"><div className="footer-main"><a className="wordmark footer-wordmark" href="#home"><span className="wordmark-mark">A</span><span>{content.settings?.displayName || 'abrocodes'}</span></a><p>Built with intent in {content.settings?.location || 'Lagos, Nigeria'}<br />and wherever the work takes me.</p><div className="footer-links"><a href={content.settings?.githubUrl} target="_blank" rel="noreferrer"><ArrowUpRight size={15} /> GitHub</a><a href={content.settings?.linkedinUrl} target="_blank" rel="noreferrer"><ArrowUpRight size={15} /> LinkedIn</a><a href={`mailto:${profileEmail}`}><Mail size={15} /> Email</a><a href="/admin">Admin editor <ArrowUpRight size={15} /></a></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Abrocodes</span><span>Designed &amp; developed by Areo Abraham Temitope</span><a href="#home">Back to top <ArrowUpRight size={13} /></a></div></footer>
+      <footer className="site-footer section-pad">
+  <div className="footer-main">
+    <a className="wordmark footer-wordmark" href="#home">
+      <img src={logoImage} alt="Abrocodes logo" className="wordmark-logo" width="32" height="32" />
+      <span>{content.settings?.displayName || 'abrocodes'}</span>
+    </a>
+    <p>Built with intent in {content.settings?.location || 'Lagos, Nigeria'}<br />and wherever the work takes me.</p>
+    <div className="footer-links">
+      <a href={content.settings?.githubUrl} target="_blank" rel="noreferrer"><ArrowUpRight size={15} /> GitHub</a>
+      <a href={content.settings?.linkedinUrl} target="_blank" rel="noreferrer"><ArrowUpRight size={15} /> LinkedIn</a>
+      <a href={`mailto:${profileEmail}`}><Mail size={15} /> Email</a>
+      <a href="/admin">Admin editor <ArrowUpRight size={15} /></a>
+    </div>
+  </div>
+  <div className="footer-bottom">
+    <span>© {new Date().getFullYear()} Abrocodes</span>
+    <span>Designed &amp; developed by Areo Abraham Temitope</span>
+    <a href="#home">Back to top <ArrowUpRight size={13} /></a>
+  </div>
+</footer>
+
 
       {selectedProject && <div className="project-modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setSelectedProject(null)}><article className={`project-modal ${selectedProject.tone}`} role="dialog" aria-modal="true" aria-labelledby="project-modal-title"><button className="modal-close" onClick={() => setSelectedProject(null)} aria-label="Close project details"><X size={20} /></button><div className="modal-kicker"><span>{selectedProject.number} / {selectedProject.type}</span><span>Project detail</span></div><h2 id="project-modal-title">{selectedProject.title}</h2><p className="modal-description">{selectedProject.details || selectedProject.description}</p><div className="modal-tags">{(selectedProject.tags || []).map((tag) => <span key={tag}>{tag}</span>)}</div><div className="modal-footer"><span>Built for the web, with intention.</span><a href={selectedProject.link} target="_blank" rel="noreferrer">Open project <ArrowUpRight size={16} /></a></div></article></div>}
     </div>
