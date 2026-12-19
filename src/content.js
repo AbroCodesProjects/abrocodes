@@ -73,4 +73,37 @@ export const DEFAULT_CONTENT = {
     { label: 'REST APIs', detail: 'Clear system contracts', mark: 'API' },
     { label: 'Deployment', detail: 'From local to live', mark: '↗' },
   ],
+  // Inside DEFAULT_CONTENT in content.js
+features: [
+  {
+    id: 'independent-ng-profile',
+    publication: 'Independent.ng',
+    domain: 'independent.ng',
+    type: 'Profile',
+    featured: true,
+    // Drafted from your URL slug — replace with the exact live headline
+    title: 'From Lagos to Osogbo: Engineering Software Journey of 20-Year-Old Areo Abraham Temitope',
+    // Replace with a 1–2 sentence excerpt or key angle from the published article
+    excerpt: 'A feature profile highlighting my path into software engineering—from Lagos to Osogbo—and my approach to building dependable web products.',
+    url: 'https://independent.ng/from-lagos-to-osogbo-engineering-software-journey-of-20-year-old-areo-abraham-temitope/',
+    // Fill in the exact publish date from the article
+    dateLabel: 'December 2026', // e.g. 'May 2026'
+    isoDate: '2026-12-16',   // e.g. '2026-05-14' (optional, for valid <time dateTime>)
+    logo: 'https://independent.ng/wp-content/uploads/2026/12/bbdd97d0-330b-4515-9a2d-41bcd4e6aac6.jpeg',      // optional image path later if you add official logos
+  },
+  // To add more features later, just push another object like this:
+  // {
+  //   id: 'future-interview',
+  //   publication: 'TechCabal',
+  //   domain: 'techcabal.com',
+  //   type: 'Interview',
+  //   featured: false,
+  //   title: 'Article or episode headline',
+  //   excerpt: 'Short 1–2 sentence summary of what the piece covered.',
+  //   url: 'https://example.com/article',
+  //   dateLabel: 'Dec 2026',
+  //   isoDate: '2026-12-01',
+  //   logo: '',
+  // },
+],
 }
