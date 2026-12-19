@@ -2,9 +2,15 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowDownRight, ArrowUpRight, Check, Clipboard, Mail, Menu, X } from 'lucide-react'
 import AdminPage from './Admin.jsx'
 import { DEFAULT_CONTENT } from './content.js'
-import logoImage from './abrocodes_logo.webp' 
+import logoImage from './abrocodes_logo.webp'
 
 const PROFILE_EMAIL = DEFAULT_CONTENT.settings.email
+
+const safeExternalUrl = (url) => {
+  if (typeof url !== 'string') return ''
+  const trimmed = url.trim()
+  return /^https?:\/\//i.test(trimmed) ? trimmed : ''
+}
 
 function Portfolio() {
   const [content, setContent] = useState(DEFAULT_CONTENT)
@@ -17,26 +23,63 @@ function Portfolio() {
   const [selectedProject, setSelectedProject] = useState(null)
 
   const profileEmail = content.settings?.email || PROFILE_EMAIL
+
+  const orderedFeatures = useMemo(() => {
+    const list = Array.isArray(content.features)
+      ? content.features
+      : Array.isArray(DEFAULT_CONTENT.features)
+        ? DEFAULT_CONTENT.features
+        : []
+    const flaggedIndex = list.findIndex((item) => item?.featured)
+    if (flaggedIndex <= 0) return list
+    return [
+      list[flaggedIndex],
+      ...list.slice(0, flaggedIndex),
+      ...list.slice(flaggedIndex + 1),
+    ]
+  }, [content.features])
+
+  const [leadFeature, ...moreFeatures] = orderedFeatures
+  const hasFeatures = Boolean(leadFeature)
+  const totalSections = hasFeatures ? '05' : '04'
+
   const navItems = useMemo(
     () => [
       { label: 'Home', href: '#home', key: 'home' },
       { label: 'Work', href: '#work', key: 'work' },
       { label: 'About', href: '#about', key: 'about' },
+      ...(hasFeatures ? [{ label: 'Press', href: '#press', key: 'press' }] : []),
       { label: 'Contact', href: '#contact', key: 'contact' },
     ],
-    [],
+    [hasFeatures],
   )
 
-  const filters = useMemo(() => ['All', ...new Set((content.projects || []).flatMap((project) => project.tags || []))], [content.projects])
+  const filters = useMemo(
+    () => ['All', ...new Set((content.projects || []).flatMap((project) => project.tags || []))],
+    [content.projects],
+  )
+
   const visibleProjects = useMemo(
-    () => projectFilter === 'All' ? content.projects : content.projects.filter((project) => project.tags?.includes(projectFilter)),
+    () =>
+      projectFilter === 'All'
+        ? content.projects || []
+        : (content.projects || []).filter((project) => project.tags?.includes(projectFilter)),
     [content.projects, projectFilter],
   )
 
   useEffect(() => {
     fetch('/api/content')
-      .then((response) => response.json())
-      .then((payload) => payload.content && setContent((current) => ({ ...current, ...payload.content })))
+      .then((response) => (response.ok ? response.json() : null))
+      .then((payload) => {
+        if (!payload?.content) return
+        setContent((current) => ({
+          ...current,
+          ...payload.content,
+          features: Array.isArray(payload.content.features)
+            ? payload.content.features
+            : current.features,
+        }))
+      })
       .catch(() => {})
   }, [])
 
@@ -44,7 +87,9 @@ function Portfolio() {
     const sections = navItems.map(({ key }) => document.getElementById(key)).filter(Boolean)
     const observer = new IntersectionObserver(
       (entries) => {
-        const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
         if (visible?.target?.id) setActiveSection(visible.target.id)
       },
       { rootMargin: '-25% 0px -60% 0px', threshold: [0.1, 0.35, 0.65] },
@@ -104,98 +149,541 @@ function Portfolio() {
       <div className="grain" aria-hidden="true" />
       <header className="site-header">
         <a className="wordmark" href="#home" aria-label="Abrocodes home">
-  <img src={logoImage} alt="Abrocodes logo" className="wordmark-logo" width="32" height="32" />
-  <span>{content.settings?.displayName || 'abrocodes'}</span>
-</a>
+          <img src={logoImage} alt="Abrocodes logo" className="wordmark-logo" width="32" height="32" />
+          <span>{content.settings?.displayName || 'abrocodes'}</span>
+        </a>
         <nav className={`desktop-nav ${menuOpen ? 'is-open' : ''}`} aria-label="Primary navigation">
-          {navItems.map((item) => <a key={item.key} className={activeSection === item.key ? 'active' : ''} href={item.href} onClick={closeMenu}>{item.label}</a>)}
-          <a className="nav-talk" href="#contact" onClick={closeMenu}>Let&apos;s talk <ArrowUpRight size={15} strokeWidth={2.2} /></a>
+          {navItems.map((item) => (
+            <a
+              key={item.key}
+              className={activeSection === item.key ? 'active' : ''}
+              href={item.href}
+              onClick={closeMenu}
+            >
+              {item.label}
+            </a>
+          ))}
+          <a className="nav-talk" href="#contact" onClick={closeMenu}>
+            Let&apos;s talk <ArrowUpRight size={15} strokeWidth={2.2} />
+          </a>
         </nav>
-        <button className="menu-toggle" aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} onClick={() => setMenuOpen((current) => !current)}>{menuOpen ? <X size={21} /> : <Menu size={21} />}</button>
+        <button
+          className="menu-toggle"
+          aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((current) => !current)}
+        >
+          {menuOpen ? <X size={21} /> : <Menu size={21} />}
+        </button>
       </header>
 
       <main>
         <section className="hero section-pad" id="home">
-          <div className="hero-rail" aria-hidden="true"><span>ABR / 001</span><span className="rail-line" /><span>06°27&apos; N</span></div>
-          <div className="availability-pill reveal-up"><span className="pulse-dot" />{content.hero.availability}<span className="availability-year">{content.hero.year}</span></div>
+          <div className="hero-rail" aria-hidden="true">
+            <span>ABR / 001</span>
+            <span className="rail-line" />
+            <span>06°27&apos; N</span>
+          </div>
+          <div className="availability-pill reveal-up">
+            <span className="pulse-dot" />
+            {content.hero.availability}
+            <span className="availability-year">{content.hero.year}</span>
+          </div>
           <div className="hero-heading reveal-up delay-1">
             <p className="eyebrow">{content.hero.eyebrow}</p>
-            <h1>Hey, I&apos;m <span className="hero-name">{content.hero.name}</span><br />I build <span className="hero-accent">{content.hero.accent}</span><br />{content.hero.titleTail}</h1>
+            <h1>
+              Hey, I&apos;m <span className="hero-name">{content.hero.name}</span>
+              <br />
+              I build <span className="hero-accent">{content.hero.accent}</span>
+              <br />
+              {content.hero.titleTail}
+            </h1>
           </div>
           <div className="hero-grid">
             <div className="hero-copy reveal-up delay-2">
               <p className="intro-copy">{content.hero.description}</p>
-              <div className="hero-actions"><a className="button button-primary" href="#contact">Hire me <ArrowUpRight size={17} /></a><button className="button button-secondary" onClick={copyEmail}>{copied ? <Check size={17} /> : <Clipboard size={17} />}{copied ? 'Email copied' : 'Copy email'}</button></div>
-              <div className="micro-note"><span className="micro-index">01</span>{content.hero.microNote}</div>
+              <div className="hero-actions">
+                <a className="button button-primary" href="#contact">
+                  Hire me <ArrowUpRight size={17} />
+                </a>
+                <button className="button button-secondary" onClick={copyEmail}>
+                  {copied ? <Check size={17} /> : <Clipboard size={17} />}
+                  {copied ? 'Email copied' : 'Copy email'}
+                </button>
+              </div>
+              <div className="micro-note">
+                <span className="micro-index">01</span>
+                {content.hero.microNote}
+              </div>
             </div>
             <div className="hero-art reveal-up delay-3" aria-label="Abstract code sculpture">
-              <div className="art-topline"><span>ABRO / SYSTEMS</span><span>SCROLL TO EXPLORE</span></div>
-              <div className="art-stage"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="code-sculpture"><span className="code-slash">&lt;/&gt;</span><span className="code-caption">thoughtful<br />by default</span></div><div className="art-coordinate">06.5244° N<br />03.3792° E</div><div className="art-spark spark-one">✦</div><div className="art-spark spark-two">+</div></div>
-              <div className="art-bottomline"><span>FULL-STACK / FRONT TO BACK</span><span className="scroll-arrow"><ArrowDownRight size={17} /></span></div>
+              <div className="art-topline">
+                <span>ABRO / SYSTEMS</span>
+                <span>SCROLL TO EXPLORE</span>
+              </div>
+              <div className="art-stage">
+                <div className="orbit orbit-one" />
+                <div className="orbit orbit-two" />
+                <div className="code-sculpture">
+                  <span className="code-slash">&lt;/&gt;</span>
+                  <span className="code-caption">
+                    thoughtful
+                    <br />
+                    by default
+                  </span>
+                </div>
+                <div className="art-coordinate">
+                  06.5244° N
+                  <br />
+                  03.3792° E
+                </div>
+                <div className="art-spark spark-one">✦</div>
+                <div className="art-spark spark-two">+</div>
+              </div>
+              <div className="art-bottomline">
+                <span>FULL-STACK / FRONT TO BACK</span>
+                <span className="scroll-arrow">
+                  <ArrowDownRight size={17} />
+                </span>
+              </div>
             </div>
           </div>
-          <div className="hero-footer-line reveal-up delay-3"><span>Scroll to see selected work</span><span className="line" /><span>01 / 04</span></div>
+          <div className="hero-footer-line reveal-up delay-3">
+            <span>Scroll to see selected work</span>
+            <span className="line" />
+            <span>01 / {totalSections}</span>
+          </div>
         </section>
 
-        <section className="marquee-band" aria-label="Abrocodes capabilities"><div className="marquee-track"><span>Interfaces with intention</span><b>✳</b><span>Systems that hold up</span><b>✳</b><span>Interfaces with intention</span><b>✳</b><span>Systems that hold up</span></div></section>
+        <section className="marquee-band" aria-label="Abrocodes capabilities">
+          <div className="marquee-track">
+            <span>Interfaces with intention</span>
+            <b>✳</b>
+            <span>Systems that hold up</span>
+            <b>✳</b>
+            <span>Interfaces with intention</span>
+            <b>✳</b>
+            <span>Systems that hold up</span>
+          </div>
+        </section>
 
         <section className="work section-pad" id="work">
-          <div className="section-heading"><div><p className="section-kicker">02 / Selected work</p><h2>Good work should<br /><em>feel inevitable.</em></h2></div><p className="section-side-copy">A few places where product thinking, interface craft, and full-stack engineering met in the middle.</p></div>
+          <div className="section-heading">
+            <div>
+              <p className="section-kicker">02 / Selected work</p>
+              <h2>
+                Good work should
+                <br />
+                <em>feel inevitable.</em>
+              </h2>
+            </div>
+            <p className="section-side-copy">
+              A few places where product thinking, interface craft, and full-stack engineering met in the middle.
+            </p>
+          </div>
           <div className="project-filter-bar" aria-label="Filter projects">
             <span className="filter-label">Filter /</span>
-            <div className="filter-buttons">{filters.map((filter) => <button key={filter} className={projectFilter === filter ? 'active' : ''} onClick={() => setProjectFilter(filter)}>{filter}</button>)}</div>
-            <span className="filter-count">{visibleProjects.length} {visibleProjects.length === 1 ? 'project' : 'projects'}</span>
+            <div className="filter-buttons">
+              {filters.map((filter) => (
+                <button
+                  key={filter}
+                  className={projectFilter === filter ? 'active' : ''}
+                  onClick={() => setProjectFilter(filter)}
+                >
+                  {filter}
+                </button>
+              ))}
+            </div>
+            <span className="filter-count">
+              {visibleProjects.length} {visibleProjects.length === 1 ? 'project' : 'projects'}
+            </span>
           </div>
           <div className="project-list">
             {visibleProjects.map((project) => (
-              <button className={`project-card ${project.tone}`} onClick={() => setSelectedProject(project)} key={project.id || project.number} aria-label={`View details for ${project.title}`}>
-                <div className="project-meta"><span>{project.number}</span><span>{project.type}</span></div>
-                <div className="project-visual" aria-hidden="true">
-                  {project.tone === 'mint' && <><div className="visual-window"><span /><span /><span /><div className="visual-lines"><i /><i /><i /><i /></div></div><div className="visual-orb" /></>}
-                  {project.tone === 'peach' && <><div className="visual-sun" /><div className="visual-arc arc-a" /><div className="visual-arc arc-b" /><span className="visual-word">{project.title}</span></>}
-                  {project.tone === 'blue' && <><div className="visual-grid" /><div className="visual-cursor">↗</div><div className="visual-panel"><i /><i /><i /></div></>}
+              <button
+                className={`project-card ${project.tone}`}
+                onClick={() => setSelectedProject(project)}
+                key={project.id || project.number}
+                aria-label={`View details for ${project.title}`}
+              >
+                <div className="project-meta">
+                  <span>{project.number}</span>
+                  <span>{project.type}</span>
                 </div>
-                <div className="project-bottom"><div><h3>{project.title}</h3><p>{project.description}</p></div><span className="card-arrow"><ArrowUpRight size={19} /></span></div>
-                <div className="tag-row">{(project.tags || []).map((tag) => <span key={tag}>{tag}</span>)}</div>
+                <div className="project-visual" aria-hidden="true">
+                  {project.tone === 'mint' && (
+                    <>
+                      <div className="visual-window">
+                        <span />
+                        <span />
+                        <span />
+                        <div className="visual-lines">
+                          <i />
+                          <i />
+                          <i />
+                          <i />
+                        </div>
+                      </div>
+                      <div className="visual-orb" />
+                    </>
+                  )}
+                  {project.tone === 'peach' && (
+                    <>
+                      <div className="visual-sun" />
+                      <div className="visual-arc arc-a" />
+                      <div className="visual-arc arc-b" />
+                      <span className="visual-word">{project.title}</span>
+                    </>
+                  )}
+                  {project.tone === 'blue' && (
+                    <>
+                      <div className="visual-grid" />
+                      <div className="visual-cursor">↗</div>
+                      <div className="visual-panel">
+                        <i />
+                        <i />
+                        <i />
+                      </div>
+                    </>
+                  )}
+                </div>
+                <div className="project-bottom">
+                  <div>
+                    <h3>{project.title}</h3>
+                    <p>{project.description}</p>
+                  </div>
+                  <span className="card-arrow">
+                    <ArrowUpRight size={19} />
+                  </span>
+                </div>
+                <div className="tag-row">
+                  {(project.tags || []).map((tag) => (
+                    <span key={tag}>{tag}</span>
+                  ))}
+                </div>
               </button>
             ))}
           </div>
-          {visibleProjects.length === 0 && <div className="empty-projects">No projects carry the “{projectFilter}” tag yet.</div>}
-          <div className="work-endnote"><span className="line" />Click a project for the full story <ArrowUpRight size={15} /></div>
+          {visibleProjects.length === 0 && (
+            <div className="empty-projects">No projects carry the “{projectFilter}” tag yet.</div>
+          )}
+          <div className="work-endnote">
+            <span className="line" />
+            Click a project for the full story <ArrowUpRight size={15} />
+          </div>
         </section>
 
         <section className="about section-pad" id="about">
-          <div className="about-topline"><p className="section-kicker">03 / The person behind the code</p><span className="about-coordinate">AREO ABRAHAM TEMITOPE / ABROCODES</span></div>
-          <div className="about-layout"><div className="about-statement"><h2>{content.about.heading}<br /><span>{content.about.headingAccent}</span></h2><div className="about-signature">{content.about.signature}</div></div><div className="about-copy"><p className="about-lede">{content.about.lede}</p><p>{content.about.body}</p><p>{content.about.secondary}</p><a className="text-link" href="#contact">Start a conversation <ArrowUpRight size={15} /></a></div></div>
-          <div className="skills-wrap"><div className="skills-label"><span>Toolkit /</span><span>{content.skills.length} disciplines</span></div><div className="skills-grid">{content.skills.map((skill, index) => <div className="skill-item" key={`${skill.label}-${index}`}><span className={`skill-mark mark-${index}`}>{skill.mark}</span><span className="skill-name">{skill.label}</span><span className="skill-detail">{skill.detail}</span></div>)}</div></div>
+          <div className="about-topline">
+            <p className="section-kicker">03 / The person behind the code</p>
+            <span className="about-coordinate">AREO ABRAHAM TEMITOPE / ABROCODES</span>
+          </div>
+          <div className="about-layout">
+            <div className="about-statement">
+              <h2>
+                {content.about.heading}
+                <br />
+                <span>{content.about.headingAccent}</span>
+              </h2>
+              <div className="about-signature">{content.about.signature}</div>
+            </div>
+            <div className="about-copy">
+              <p className="about-lede">{content.about.lede}</p>
+              <p>{content.about.body}</p>
+              <p>{content.about.secondary}</p>
+              <a className="text-link" href="#contact">
+                Start a conversation <ArrowUpRight size={15} />
+              </a>
+            </div>
+          </div>
+          <div className="skills-wrap">
+            <div className="skills-label">
+              <span>Toolkit /</span>
+              <span>{(content.skills || []).length} disciplines</span>
+            </div>
+            <div className="skills-grid">
+              {(content.skills || []).map((skill, index) => (
+                <div className="skill-item" key={`${skill.label}-${index}`}>
+                  <span className={`skill-mark mark-${index}`}>{skill.mark}</span>
+                  <span className="skill-name">{skill.label}</span>
+                  <span className="skill-detail">{skill.detail}</span>
+                </div>
+              ))}
+            </div>
+          </div>
         </section>
 
-        <section className="contact section-pad" id="contact"><div className="contact-card"><div className="contact-topline"><p className="section-kicker">04 / Let&apos;s make something useful</p><span className="contact-status"><span className="pulse-dot" /> Open to good problems</span></div><div className="contact-layout"><div className="contact-heading"><h2>{content.contact.heading}<br /><em>{content.contact.headingAccent}</em></h2><p>{content.contact.description}</p><a className="contact-email" href={`mailto:${profileEmail}`}>{profileEmail} <ArrowUpRight size={18} /></a></div><form className="contact-form" onSubmit={submitForm}><label><span>Your name</span><input name="name" value={formState.name} onChange={updateField} placeholder="Jane / Company" autoComplete="name" /></label><label><span>Email address</span><input name="email" type="email" value={formState.email} onChange={updateField} placeholder="you@company.com" autoComplete="email" /></label><label><span>What are we making?</span><textarea name="message" value={formState.message} onChange={updateField} placeholder="A short note about the project, problem, or possibility..." rows="4" /></label>{formStatus && <p className={`form-status ${formStatus.startsWith('Please') ? 'error' : ''}`} role="status">{formStatus}</p>}<button className="button button-light form-submit" type="submit">Send enquiry <ArrowUpRight size={17} /></button></form></div></div></section>
+        {leadFeature && (() => {
+          const leadUrl = safeExternalUrl(leadFeature.url)
+          const leadIndex = '01'
+
+          return (
+            <section className="featured section-pad" id="press" aria-labelledby="featured-heading">
+              <div className="section-heading">
+                <div>
+                  <p className="section-kicker">04 / Featured in</p>
+                  <h2 id="featured-heading">
+                    Selected press
+                    <br />
+                    <em>&amp; recognition.</em>
+                  </h2>
+                </div>
+                <p className="section-side-copy">
+                  Conversations, profiles, and write-ups covering the work and the path behind it.
+                </p>
+              </div>
+
+              <article className="press-feature">
+                <div className="press-feature-meta">
+                  <div className="press-index-row">
+                    <span className="press-number">{leadIndex}</span>
+                    <span className="press-badge">Featured</span>
+                  </div>
+
+                  <div className="press-publication">
+                    {leadFeature.logo ? (
+                      <img
+                        src={leadFeature.logo}
+                        alt={`${leadFeature.publication} logo`}
+                        className="press-logo"
+                      />
+                    ) : (
+                      <span className="press-masthead">{leadFeature.publication}</span>
+                    )}
+                    {leadFeature.domain && <span className="press-domain">{leadFeature.domain}</span>}
+                  </div>
+
+                  <div className="press-meta-tags">
+                    {leadFeature.type && <span>{leadFeature.type}</span>}
+                    {leadFeature.dateLabel &&
+                      (leadFeature.isoDate ? (
+                        <time dateTime={leadFeature.isoDate}>{leadFeature.dateLabel}</time>
+                      ) : (
+                        <span>{leadFeature.dateLabel}</span>
+                      ))}
+                  </div>
+                </div>
+
+                <div className="press-feature-body">
+                  <h3>{leadFeature.title}</h3>
+                  {leadFeature.excerpt && <p className="press-excerpt">{leadFeature.excerpt}</p>}
+                  {leadUrl && (
+                    <a
+                      className="press-cta"
+                      href={leadUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Read "${leadFeature.title}" on ${leadFeature.publication}`}
+                    >
+                      Read full article <ArrowUpRight size={16} />
+                    </a>
+                  )}
+                </div>
+              </article>
+
+              {moreFeatures.length > 0 && (
+                <ol className="press-list" start={2} aria-label="More press features">
+                  {moreFeatures.map((item, idx) => {
+                    const itemUrl = safeExternalUrl(item.url)
+                    const number = String(idx + 2).padStart(2, '0')
+                    const key = item.id || `${item.publication}-${idx}`
+                    const rowContent = (
+                      <>
+                        <span className="press-row-index">{number}</span>
+                        <span className="press-row-pub">{item.publication}</span>
+                        <span className="press-row-title">{item.title}</span>
+                        <span className="press-row-meta">
+                          {item.type && <span>{item.type}</span>}
+                          {item.dateLabel && <span>{item.dateLabel}</span>}
+                        </span>
+                        {itemUrl && (
+                          <span className="press-row-arrow" aria-hidden="true">
+                            <ArrowUpRight size={17} />
+                          </span>
+                        )}
+                      </>
+                    )
+
+                    return (
+                      <li key={key}>
+                        {itemUrl ? (
+                          <a
+                            className="press-row"
+                            href={itemUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            {rowContent}
+                          </a>
+                        ) : (
+                          <div className="press-row is-static">{rowContent}</div>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ol>
+              )}
+
+              <div className="press-endnote">
+                <span className="line" />
+                <span>More features coming soon</span>
+                <a href="#contact">
+                  Media enquiries <ArrowUpRight size={15} />
+                </a>
+              </div>
+            </section>
+          )
+        })()}
+
+        <section className="contact section-pad" id="contact">
+          <div className="contact-card">
+            <div className="contact-topline">
+              <p className="section-kicker">
+                {hasFeatures ? '05' : '04'} / Let&apos;s make something useful
+              </p>
+              <span className="contact-status">
+                <span className="pulse-dot" /> Open to good problems
+              </span>
+            </div>
+            <div className="contact-layout">
+              <div className="contact-heading">
+                <h2>
+                  {content.contact.heading}
+                  <br />
+                  <em>{content.contact.headingAccent}</em>
+                </h2>
+                <p>{content.contact.description}</p>
+                <a className="contact-email" href={`mailto:${profileEmail}`}>
+                  {profileEmail} <ArrowUpRight size={18} />
+                </a>
+              </div>
+              <form className="contact-form" onSubmit={submitForm}>
+                <label>
+                  <span>Your name</span>
+                  <input
+                    name="name"
+                    value={formState.name}
+                    onChange={updateField}
+                    placeholder="Jane / Company"
+                    autoComplete="name"
+                  />
+                </label>
+                <label>
+                  <span>Email address</span>
+                  <input
+                    name="email"
+                    type="email"
+                    value={formState.email}
+                    onChange={updateField}
+                    placeholder="you@company.com"
+                    autoComplete="email"
+                  />
+                </label>
+                <label>
+                  <span>What are we making?</span>
+                  <textarea
+                    name="message"
+                    value={formState.message}
+                    onChange={updateField}
+                    placeholder="A short note about the project, problem, or possibility..."
+                    rows={4}
+                  />
+                </label>
+                {formStatus && (
+                  <p
+                    className={`form-status ${formStatus.startsWith('Please') ? 'error' : ''}`}
+                    role="status"
+                  >
+                    {formStatus}
+                  </p>
+                )}
+                <button className="button button-light form-submit" type="submit">
+                  Send enquiry <ArrowUpRight size={17} />
+                </button>
+              </form>
+            </div>
+          </div>
+        </section>
       </main>
 
       <footer className="site-footer section-pad">
-  <div className="footer-main">
-    <a className="wordmark footer-wordmark" href="#home">
-      <img src={logoImage} alt="Abrocodes logo" className="wordmark-logo" width="32" height="32" />
-      <span>{content.settings?.displayName || 'abrocodes'}</span>
-    </a>
-    <p>Built with intent in {content.settings?.location || 'Lagos, Nigeria'}<br />and wherever the work takes me.</p>
-    <div className="footer-links">
-      <a href={content.settings?.githubUrl} target="_blank" rel="noreferrer"><ArrowUpRight size={15} /> GitHub</a>
-      <a href={content.settings?.linkedinUrl} target="_blank" rel="noreferrer"><ArrowUpRight size={15} /> LinkedIn</a>
-      <a href={`mailto:${profileEmail}`}><Mail size={15} /> Email</a>
-      <a href="/admin">Admin editor <ArrowUpRight size={15} /></a>
-    </div>
-  </div>
-  <div className="footer-bottom">
-    <span>© {new Date().getFullYear()} Abrocodes</span>
-    <span>Designed &amp; developed by Areo Abraham Temitope</span>
-    <a href="#home">Back to top <ArrowUpRight size={13} /></a>
-  </div>
-</footer>
+        <div className="footer-main">
+          <a className="wordmark footer-wordmark" href="#home">
+            <img src={logoImage} alt="Abrocodes logo" className="wordmark-logo" width="32" height="32" />
+            <span>{content.settings?.displayName || 'abrocodes'}</span>
+          </a>
+          <p>
+            Built with intent in {content.settings?.location || 'Lagos, Nigeria'}
+            <br />
+            and wherever the work takes me.
+          </p>
+          <div className="footer-links">
+            <a href={content.settings?.githubUrl} target="_blank" rel="noreferrer">
+              <ArrowUpRight size={15} /> GitHub
+            </a>
+            <a href={content.settings?.linkedinUrl} target="_blank" rel="noreferrer">
+              <ArrowUpRight size={15} /> LinkedIn
+            </a>
+            <a href={`mailto:${profileEmail}`}>
+              <Mail size={15} /> Email
+            </a>
+            <a href="/admin">
+              Admin editor <ArrowUpRight size={15} />
+            </a>
+          </div>
+        </div>
+        <div className="footer-bottom">
+          <span>© {new Date().getFullYear()} Abrocodes</span>
+          <span>Designed &amp; developed by Areo Abraham Temitope</span>
+          <a href="#home">
+            Back to top <ArrowUpRight size={13} />
+          </a>
+        </div>
+      </footer>
 
-
-      {selectedProject && <div className="project-modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setSelectedProject(null)}><article className={`project-modal ${selectedProject.tone}`} role="dialog" aria-modal="true" aria-labelledby="project-modal-title"><button className="modal-close" onClick={() => setSelectedProject(null)} aria-label="Close project details"><X size={20} /></button><div className="modal-kicker"><span>{selectedProject.number} / {selectedProject.type}</span><span>Project detail</span></div><h2 id="project-modal-title">{selectedProject.title}</h2><p className="modal-description">{selectedProject.details || selectedProject.description}</p><div className="modal-tags">{(selectedProject.tags || []).map((tag) => <span key={tag}>{tag}</span>)}</div><div className="modal-footer"><span>Built for the web, with intention.</span><a href={selectedProject.link} target="_blank" rel="noreferrer">Open project <ArrowUpRight size={16} /></a></div></article></div>}
+      {selectedProject && (
+        <div
+          className="project-modal-backdrop"
+          role="presentation"
+          onMouseDown={(event) => event.target === event.currentTarget && setSelectedProject(null)}
+        >
+          <article
+            className={`project-modal ${selectedProject.tone}`}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="project-modal-title"
+          >
+            <button
+              className="modal-close"
+              onClick={() => setSelectedProject(null)}
+              aria-label="Close project details"
+            >
+              <X size={20} />
+            </button>
+            <div className="modal-kicker">
+              <span>
+                {selectedProject.number} / {selectedProject.type}
+              </span>
+              <span>Project detail</span>
+            </div>
+            <h2 id="project-modal-title">{selectedProject.title}</h2>
+            <p className="modal-description">
+              {selectedProject.details || selectedProject.description}
+            </p>
+            <div className="modal-tags">
+              {(selectedProject.tags || []).map((tag) => (
+                <span key={tag}>{tag}</span>
+              ))}
+            </div>
+            <div className="modal-footer">
+              <span>Built for the web, with intention.</span>
+              <a href={selectedProject.link} target="_blank" rel="noreferrer">
+                Open project <ArrowUpRight size={16} />
+              </a>
+            </div>
+          </article>
+        </div>
+      )}
     </div>
   )
 }
