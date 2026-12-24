@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowDownRight, ArrowUpRight, Check, Clipboard, Mail, Menu, X } from 'lucide-react'
 import AdminPage from './Admin.jsx'
-import { DEFAULT_CONTENT } from './content.js'
+import { DEFAULT_CONTENT, mergeContent } from './content.js'
 import logoImage from './abrocodes_logo.webp'
 
 const PROFILE_EMAIL = DEFAULT_CONTENT.settings.email
@@ -12,6 +12,67 @@ const safeExternalUrl = (url) => {
   return /^https?:\/\//i.test(trimmed) ? trimmed : ''
 }
 
+function CapabilityVisual({ capability }) {
+  if (capability.tone === 'mint') {
+    return (
+      <>
+        <div className="visual-window">
+          <span />
+          <span />
+          <span />
+          <div className="visual-lines">
+            <i />
+            <i />
+            <i />
+            <i />
+          </div>
+        </div>
+        <div className="visual-orb" />
+      </>
+    )
+  }
+
+  if (capability.tone === 'peach') {
+    return (
+      <>
+        <div className="visual-sun" />
+        <div className="visual-arc arc-a" />
+        <div className="visual-arc arc-b" />
+        <span className="visual-word">{capability.visualLabel || capability.category}</span>
+      </>
+    )
+  }
+
+  if (capability.tone === 'lilac') {
+    return (
+      <div className="visual-kg">
+        <div className="kg-ring" />
+        <span className="kg-line kg-line-a" />
+        <span className="kg-line kg-line-b" />
+        <span className="kg-line kg-line-c" />
+        <span className="kg-line kg-line-d" />
+        <span className="kg-node kg-node-hub" />
+        <span className="kg-node kg-node-a" />
+        <span className="kg-node kg-node-b" />
+        <span className="kg-node kg-node-c" />
+        <span className="kg-node kg-node-d" />
+      </div>
+    )
+  }
+
+  return (
+    <>
+      <div className="visual-grid" />
+      <div className="visual-cursor">↗</div>
+      <div className="visual-panel">
+        <i />
+        <i />
+        <i />
+      </div>
+    </>
+  )
+}
+
 function Portfolio() {
   const [content, setContent] = useState(DEFAULT_CONTENT)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -19,10 +80,11 @@ function Portfolio() {
   const [activeSection, setActiveSection] = useState('home')
   const [formState, setFormState] = useState({ name: '', email: '', message: '' })
   const [formStatus, setFormStatus] = useState('')
-  const [projectFilter, setProjectFilter] = useState('All')
-  const [selectedProject, setSelectedProject] = useState(null)
+  const [capabilityFilter, setCapabilityFilter] = useState('All')
+  const [selectedCapability, setSelectedCapability] = useState(null)
 
   const profileEmail = content.settings?.email || PROFILE_EMAIL
+  const regionTag = content.settings?.regionTag || 'LAGOS → OSOGBO'
 
   const orderedFeatures = useMemo(() => {
     const list = Array.isArray(content.features)
@@ -46,7 +108,7 @@ function Portfolio() {
   const navItems = useMemo(
     () => [
       { label: 'Home', href: '#home', key: 'home' },
-      { label: 'Work', href: '#work', key: 'work' },
+      { label: 'Skills', href: '#skills', key: 'skills' },
       { label: 'About', href: '#about', key: 'about' },
       ...(hasFeatures ? [{ label: 'Press', href: '#press', key: 'press' }] : []),
       { label: 'Contact', href: '#contact', key: 'contact' },
@@ -54,17 +116,38 @@ function Portfolio() {
     [hasFeatures],
   )
 
-  const filters = useMemo(
-    () => ['All', ...new Set((content.projects || []).flatMap((project) => project.tags || []))],
-    [content.projects],
+  const capabilities = useMemo(
+    () => (Array.isArray(content.capabilities) ? content.capabilities : []),
+    [content.capabilities],
   )
 
-  const visibleProjects = useMemo(
+  const filters = useMemo(
+    () => ['All', ...new Set(capabilities.map((item) => item.category).filter(Boolean))],
+    [capabilities],
+  )
+
+  const visibleCapabilities = useMemo(
     () =>
-      projectFilter === 'All'
-        ? content.projects || []
-        : (content.projects || []).filter((project) => project.tags?.includes(projectFilter)),
-    [content.projects, projectFilter],
+      capabilityFilter === 'All'
+        ? capabilities
+        : capabilities.filter((item) => item.category === capabilityFilter),
+    [capabilities, capabilityFilter],
+  )
+
+  const marqueeItems = useMemo(
+    () => (Array.isArray(content.marquee) && content.marquee.length > 0 ? content.marquee : DEFAULT_CONTENT.marquee),
+    [content.marquee],
+  )
+
+  const footerSocials = useMemo(
+    () =>
+      [
+        { label: 'GitHub', url: safeExternalUrl(content.settings?.githubUrl) },
+        { label: 'LinkedIn', url: safeExternalUrl(content.settings?.linkedinUrl) },
+        { label: 'Wikidata', url: safeExternalUrl(content.settings?.wikidataUrl) },
+        { label: 'IMDb', url: safeExternalUrl(content.settings?.imdbUrl) },
+      ].filter((item) => Boolean(item.url)),
+    [content.settings],
   )
 
   useEffect(() => {
@@ -72,13 +155,7 @@ function Portfolio() {
       .then((response) => (response.ok ? response.json() : null))
       .then((payload) => {
         if (!payload?.content) return
-        setContent((current) => ({
-          ...current,
-          ...payload.content,
-          features: Array.isArray(payload.content.features)
-            ? payload.content.features
-            : current.features,
-        }))
+        setContent((current) => mergeContent(current, payload.content))
       })
       .catch(() => {})
   }, [])
@@ -99,14 +176,14 @@ function Portfolio() {
   }, [navItems])
 
   useEffect(() => {
-    const closeOnEscape = (event) => event.key === 'Escape' && setSelectedProject(null)
+    const closeOnEscape = (event) => event.key === 'Escape' && setSelectedCapability(null)
     document.addEventListener('keydown', closeOnEscape)
-    document.body.style.overflow = selectedProject ? 'hidden' : ''
+    document.body.style.overflow = selectedCapability ? 'hidden' : ''
     return () => {
       document.removeEventListener('keydown', closeOnEscape)
       document.body.style.overflow = ''
     }
-  }, [selectedProject])
+  }, [selectedCapability])
 
   const closeMenu = () => setMenuOpen(false)
 
@@ -131,6 +208,18 @@ function Portfolio() {
     if (formStatus) setFormStatus('')
   }
 
+  const inquireAboutCapability = (capability) => {
+    setFormState((current) =>
+      current.message.trim()
+        ? current
+        : {
+            ...current,
+            message: `Hi Areo, I'd like to talk about ${capability.title}. `,
+          },
+    )
+    setSelectedCapability(null)
+  }
+
   const submitForm = (event) => {
     event.preventDefault()
     const { name, email, message } = formState
@@ -143,6 +232,10 @@ function Portfolio() {
     setFormStatus('Opening your email client — almost there.')
     window.location.href = `mailto:${profileEmail}?subject=${subject}&body=${body}`
   }
+
+  const selectedDeliverables = Array.isArray(selectedCapability?.deliverables)
+    ? selectedCapability.deliverables.map((item) => item.trim()).filter(Boolean)
+    : []
 
   return (
     <div className="site-shell">
@@ -182,7 +275,7 @@ function Portfolio() {
           <div className="hero-rail" aria-hidden="true">
             <span>ABR / 001</span>
             <span className="rail-line" />
-            <span>06°27&apos; N</span>
+            <span>NG · WAT</span>
           </div>
           <div className="availability-pill reveal-up">
             <span className="pulse-dot" />
@@ -218,7 +311,7 @@ function Portfolio() {
             </div>
             <div className="hero-art reveal-up delay-3" aria-label="Abstract code sculpture">
               <div className="art-topline">
-                <span>ABRO / SYSTEMS</span>
+                <span>ABRO / CAPABILITIES</span>
                 <span>SCROLL TO EXPLORE</span>
               </div>
               <div className="art-stage">
@@ -233,15 +326,15 @@ function Portfolio() {
                   </span>
                 </div>
                 <div className="art-coordinate">
-                  06.5244° N
+                  {regionTag}
                   <br />
-                  03.3792° E
+                  UTC +01:00
                 </div>
                 <div className="art-spark spark-one">✦</div>
                 <div className="art-spark spark-two">+</div>
               </div>
               <div className="art-bottomline">
-                <span>FULL-STACK / FRONT TO BACK</span>
+                <span>WEB · INFRA · SEARCH · WIKI</span>
                 <span className="scroll-arrow">
                   <ArrowDownRight size={17} />
                 </span>
@@ -249,7 +342,7 @@ function Portfolio() {
             </div>
           </div>
           <div className="hero-footer-line reveal-up delay-3">
-            <span>Scroll to see selected work</span>
+            <span>Scroll to explore capabilities</span>
             <span className="line" />
             <span>01 / {totalSections}</span>
           </div>
@@ -257,125 +350,100 @@ function Portfolio() {
 
         <section className="marquee-band" aria-label="Abrocodes capabilities">
           <div className="marquee-track">
-            <span>Interfaces with intention</span>
-            <b>✳</b>
-            <span>Systems that hold up</span>
-            <b>✳</b>
-            <span>Interfaces with intention</span>
-            <b>✳</b>
-            <span>Systems that hold up</span>
+            {[0, 1].map((dup) => (
+              <div className="marquee-group" key={dup} aria-hidden={dup === 1}>
+                {marqueeItems.map((item, idx) => (
+                  <span className="marquee-item" key={`${dup}-${idx}`}>
+                    <span>{item}</span>
+                    <b>✳</b>
+                  </span>
+                ))}
+              </div>
+            ))}
           </div>
         </section>
 
-        <section className="work section-pad" id="work">
+        <section className="capabilities section-pad" id="skills">
           <div className="section-heading">
             <div>
-              <p className="section-kicker">02 / Selected work</p>
+              <p className="section-kicker">02 / Capabilities</p>
               <h2>
-                Good work should
+                Skills built for
                 <br />
-                <em>feel inevitable.</em>
+                <em>real delivery.</em>
               </h2>
             </div>
             <p className="section-side-copy">
-              A few places where product thinking, interface craft, and full-stack engineering met in the middle.
+              Focused on what I bring to a brief today — full-stack engineering, self-hosted systems, search visibility, and structured knowledge work.
             </p>
           </div>
-          <div className="project-filter-bar" aria-label="Filter projects">
-            <span className="filter-label">Filter /</span>
+          <div className="capability-filter-bar" aria-label="Filter capabilities">
+            <span className="filter-label">Discipline /</span>
             <div className="filter-buttons">
               {filters.map((filter) => (
                 <button
                   key={filter}
-                  className={projectFilter === filter ? 'active' : ''}
-                  onClick={() => setProjectFilter(filter)}
+                  className={capabilityFilter === filter ? 'active' : ''}
+                  onClick={() => setCapabilityFilter(filter)}
                 >
                   {filter}
                 </button>
               ))}
             </div>
             <span className="filter-count">
-              {visibleProjects.length} {visibleProjects.length === 1 ? 'project' : 'projects'}
+              {visibleCapabilities.length}{' '}
+              {visibleCapabilities.length === 1 ? 'discipline' : 'disciplines'}
             </span>
           </div>
-          <div className="project-list">
-            {visibleProjects.map((project) => (
+          <div className={`capability-list ${visibleCapabilities.length === 1 ? 'is-single' : ''}`}>
+            {visibleCapabilities.map((capability, idx) => (
               <button
-                className={`project-card ${project.tone}`}
-                onClick={() => setSelectedProject(project)}
-                key={project.id || project.number}
-                aria-label={`View details for ${project.title}`}
+                className={`capability-card ${capability.tone || 'mint'}`}
+                onClick={() => setSelectedCapability(capability)}
+                key={capability.id || `${capability.title}-${idx}`}
+                aria-label={`View what ${capability.title} covers`}
               >
-                <div className="project-meta">
-                  <span>{project.number}</span>
-                  <span>{project.type}</span>
+                <div className="capability-meta">
+                  <span>{capability.number || String(idx + 1).padStart(2, '0')}</span>
+                  <span>{capability.category}</span>
                 </div>
-                <div className="project-visual" aria-hidden="true">
-                  {project.tone === 'mint' && (
-                    <>
-                      <div className="visual-window">
-                        <span />
-                        <span />
-                        <span />
-                        <div className="visual-lines">
-                          <i />
-                          <i />
-                          <i />
-                          <i />
-                        </div>
-                      </div>
-                      <div className="visual-orb" />
-                    </>
-                  )}
-                  {project.tone === 'peach' && (
-                    <>
-                      <div className="visual-sun" />
-                      <div className="visual-arc arc-a" />
-                      <div className="visual-arc arc-b" />
-                      <span className="visual-word">{project.title}</span>
-                    </>
-                  )}
-                  {project.tone === 'blue' && (
-                    <>
-                      <div className="visual-grid" />
-                      <div className="visual-cursor">↗</div>
-                      <div className="visual-panel">
-                        <i />
-                        <i />
-                        <i />
-                      </div>
-                    </>
-                  )}
+                <div className="capability-visual" aria-hidden="true">
+                  <CapabilityVisual capability={capability} />
                 </div>
-                <div className="project-bottom">
+                <div className="capability-bottom">
                   <div>
-                    <h3>{project.title}</h3>
-                    <p>{project.description}</p>
+                    <h3>{capability.title}</h3>
+                    <p>{capability.description}</p>
                   </div>
                   <span className="card-arrow">
                     <ArrowUpRight size={19} />
                   </span>
                 </div>
                 <div className="tag-row">
-                  {(project.tags || []).map((tag) => (
-                    <span key={tag}>{tag}</span>
-                  ))}
+                  {(capability.tags || [])
+                    .map((tag) => tag.trim())
+                    .filter(Boolean)
+                    .map((tag) => (
+                      <span key={tag}>{tag}</span>
+                    ))}
                 </div>
               </button>
             ))}
           </div>
-          {visibleProjects.length === 0 && (
-            <div className="empty-projects">No projects carry the “{projectFilter}” tag yet.</div>
+          {visibleCapabilities.length === 0 && (
+            <div className="empty-capabilities">
+              No capability sits under “{capabilityFilter}” yet.
+            </div>
           )}
-          <div className="work-endnote">
+          <div className="capability-endnote">
             <span className="line" />
-            Click a project for the full story <ArrowUpRight size={15} />
+            Click any card to see what&apos;s covered <ArrowUpRight size={15} />
           </div>
         </section>
 
         <section className="about section-pad" id="about">
           <div className="about-topline">
-            <p className="section-kicker">03 / The person behind the code</p>
+            <p className="section-kicker">03 / The person behind the stack</p>
             <span className="about-coordinate">AREO ABRAHAM TEMITOPE / ABROCODES</span>
           </div>
           <div className="about-layout">
@@ -398,13 +466,13 @@ function Portfolio() {
           </div>
           <div className="skills-wrap">
             <div className="skills-label">
-              <span>Toolkit /</span>
-              <span>{(content.skills || []).length} disciplines</span>
+              <span>Technical toolkit /</span>
+              <span>{(content.skills || []).length} tools &amp; areas</span>
             </div>
             <div className="skills-grid">
               {(content.skills || []).map((skill, index) => (
-                <div className="skill-item" key={`${skill.label}-${index}`}>
-                  <span className={`skill-mark mark-${index}`}>{skill.mark}</span>
+                <div className="skill-item" key={skill.id || `${skill.label}-${index}`}>
+                  <span className="skill-mark">{skill.mark}</span>
                   <span className="skill-name">{skill.label}</span>
                   <span className="skill-detail">{skill.detail}</span>
                 </div>
@@ -542,7 +610,7 @@ function Portfolio() {
                 {hasFeatures ? '05' : '04'} / Let&apos;s make something useful
               </p>
               <span className="contact-status">
-                <span className="pulse-dot" /> Open to good problems
+                <span className="pulse-dot" /> Freelance &amp; white-label ready
               </span>
             </div>
             <div className="contact-layout">
@@ -580,12 +648,12 @@ function Portfolio() {
                   />
                 </label>
                 <label>
-                  <span>What are we making?</span>
+                  <span>What are we working on?</span>
                   <textarea
                     name="message"
                     value={formState.message}
                     onChange={updateField}
-                    placeholder="A short note about the project, problem, or possibility..."
+                    placeholder="A quick note on the scope, skill set needed, or brief..."
                     rows={4}
                   />
                 </label>
@@ -613,17 +681,16 @@ function Portfolio() {
             <span>{content.settings?.displayName || 'abrocodes'}</span>
           </a>
           <p>
-            Built with intent in {content.settings?.location || 'Lagos, Nigeria'}
+            Built with intent in {content.settings?.location || 'Osogbo, Nigeria'}
             <br />
-            and wherever the work takes me.
+            Available remote, direct, or white-label.
           </p>
           <div className="footer-links">
-            <a href={content.settings?.githubUrl} target="_blank" rel="noreferrer">
-              <ArrowUpRight size={15} /> GitHub
-            </a>
-            <a href={content.settings?.linkedinUrl} target="_blank" rel="noreferrer">
-              <ArrowUpRight size={15} /> LinkedIn
-            </a>
+            {footerSocials.map((item) => (
+              <a key={item.label} href={item.url} target="_blank" rel="noreferrer">
+                <ArrowUpRight size={15} /> {item.label}
+              </a>
+            ))}
             <a href={`mailto:${profileEmail}`}>
               <Mail size={15} /> Email
             </a>
@@ -641,44 +708,61 @@ function Portfolio() {
         </div>
       </footer>
 
-      {selectedProject && (
+      {selectedCapability && (
         <div
-          className="project-modal-backdrop"
+          className="capability-modal-backdrop"
           role="presentation"
-          onMouseDown={(event) => event.target === event.currentTarget && setSelectedProject(null)}
+          onMouseDown={(event) => event.target === event.currentTarget && setSelectedCapability(null)}
         >
           <article
-            className={`project-modal ${selectedProject.tone}`}
+            className={`capability-modal ${selectedCapability.tone || 'mint'}`}
             role="dialog"
             aria-modal="true"
-            aria-labelledby="project-modal-title"
+            aria-labelledby="capability-modal-title"
           >
             <button
               className="modal-close"
-              onClick={() => setSelectedProject(null)}
-              aria-label="Close project details"
+              onClick={() => setSelectedCapability(null)}
+              aria-label="Close capability details"
             >
               <X size={20} />
             </button>
             <div className="modal-kicker">
               <span>
-                {selectedProject.number} / {selectedProject.type}
+                {selectedCapability.number} / {selectedCapability.category}
               </span>
-              <span>Project detail</span>
+              <span>Core capability</span>
             </div>
-            <h2 id="project-modal-title">{selectedProject.title}</h2>
+            <h2 id="capability-modal-title">{selectedCapability.title}</h2>
             <p className="modal-description">
-              {selectedProject.details || selectedProject.description}
+              {selectedCapability.details || selectedCapability.description}
             </p>
+            {selectedDeliverables.length > 0 && (
+              <div className="modal-deliverables">
+                <p className="modal-subhead">What this covers</p>
+                <ul>
+                  {selectedDeliverables.map((item, idx) => (
+                    <li key={idx}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <div className="modal-tags">
-              {(selectedProject.tags || []).map((tag) => (
-                <span key={tag}>{tag}</span>
-              ))}
+              {(selectedCapability.tags || [])
+                .map((tag) => tag.trim())
+                .filter(Boolean)
+                .map((tag) => (
+                  <span key={tag}>{tag}</span>
+                ))}
             </div>
             <div className="modal-footer">
-              <span>Built for the web, with intention.</span>
-              <a href={selectedProject.link} target="_blank" rel="noreferrer">
-                Open project <ArrowUpRight size={16} />
+              <span>Available standalone or white-label.</span>
+              <a
+                className="modal-action"
+                href="#contact"
+                onClick={() => inquireAboutCapability(selectedCapability)}
+              >
+                Discuss this capability <ArrowUpRight size={16} />
               </a>
             </div>
           </article>
