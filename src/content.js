@@ -1,109 +1,181 @@
 export const DEFAULT_CONTENT = {
   settings: {
     displayName: 'abrocodes',
-    location: 'Lagos, Nigeria',
+    location: 'Osogbo, Nigeria',
+    regionTag: 'LAGOS → OSOGBO',
     email: 'hello@abrocodes.dev',
-    githubUrl: 'https://github.com/abrocodes',
-    linkedinUrl: 'https://www.linkedin.com/in/areo-abraham-temitope',
+    githubUrl: 'https://github.com/AbroCode',
+    linkedinUrl: 'https://www.linkedin.com/in/abraham-temitope-areo-b05629331',
+    wikidataUrl: 'https://www.wikidata.org/wiki/Q141161810',
+    imdbUrl: 'https://www.imdb.com/name/nm18938062/',
   },
   hero: {
-    availability: 'Available for select work',
+    availability: 'Open for freelance & white-label work',
     year: '2026',
-    eyebrow: 'MERN FullStack Developer · Nigeria',
+    eyebrow: 'Full-Stack Engineer · SEO · Wikipedia & Wikidata',
     name: 'Areo.',
-    accent: 'useful',
-    titleTail: 'things for the web.',
-    description: 'Abrocodes is the studio name of Areo Abraham Temitope — a full-stack developer who cares about the quiet details: a clear interface, a dependable API, and software that earns its place in someone\'s day.',
-    microNote: 'Currently building with intention, from first route to final deploy.',
+    accent: 'reliable',
+    titleTail: 'software & signal.',
+    description:
+      'Abrocodes is the independent studio of Areo Abraham Temitope. I build full-stack web apps, run self-hosted infrastructure, tighten technical SEO, and structure Wikipedia and Wikidata presence — direct or white-label behind your brand.',
+    microNote: 'Freelance & agency-ready — clear handoffs, zero fluff.',
   },
+  marquee: [
+    'Full-Stack Web Systems',
+    'Self-Hosted Infrastructure',
+    'Technical SEO & Entities',
+    'Wikipedia & Wikidata',
+    'Freelance & White-Label',
+  ],
   about: {
-    heading: 'I make the complex',
-    headingAccent: 'feel considered.',
+    heading: 'I turn messy specs',
+    headingAccent: 'into working systems.',
     signature: '— Areo',
-    lede: 'The best software does more than work. It gives people a little more confidence in what happens next.',
-    body: 'I\'m a MERN FullStack Developer based in Nigeria, working across the seam between product ideas and the systems that bring them to life. I like sturdy architecture, expressive interfaces, and teams that value clarity over ceremony.',
-    secondary: 'When I\'m not shipping, I\'m usually studying how a small interaction can make a whole product feel more human.',
+    lede: 'Strong technical work covers both sides: systems that stay up and search signals that help people actually find you.',
+    body: "I'm Areo Abraham Temitope, working across full-stack web engineering, self-hosted Linux and Docker infrastructure, technical SEO, and Wikipedia/Wikidata curation. Whether I'm building an API, fixing crawlability, or cleaning up citations and templates, I focus on fundamentals that hold up.",
+    secondary:
+      'I partner directly with founders and operate comfortably behind the scenes on a white-label basis for agencies and teams.',
   },
   contact: {
-    heading: 'Have a problem',
-    headingAccent: 'worth solving?',
-    description: 'Tell me where you want to go. I\'ll bring a clear head, a full-stack toolkit, and a soft spot for the last 10%.',
+    heading: 'Need these skills',
+    headingAccent: 'on your team?',
+    description:
+      'Share the scope, stack, or brief. Available for standalone freelance work or white-label delivery under your agency brand.',
   },
-  projects: [
+  capabilities: [
     {
-      id: 'fieldnote',
+      id: 'full-stack-web',
       number: '01',
-      title: 'Fieldnote',
-      type: 'Product platform',
-      description: 'A calm operations hub for small teams to turn scattered updates into a shared, searchable rhythm.',
-      details: 'Fieldnote combines a clear React workspace with a Node.js API and MongoDB data model so teams can move from status updates to decisions without the usual noise.',
-      tags: ['React', 'Node.js', 'MongoDB'],
+      category: 'Engineering',
+      title: 'Full-Stack Web Apps',
+      visualLabel: 'WEB',
+      description:
+        'Responsive React interfaces, typed Node.js APIs, real-time features, and database models engineered to stay fast and maintainable.',
+      details:
+        'I design and build web applications end to end — from clean UI flows and authentication to REST APIs, real-time Socket.IO events, and relational or document schemas built for growth.',
+      deliverables: [
+        'Frontend interfaces with React, Vite, TypeScript & Tailwind CSS',
+        'Backend APIs with Node.js, Express, REST contracts & webhooks',
+        'Real-time dashboards, chat & live updates via Socket.IO',
+        'PostgreSQL and MongoDB modeling, auth flows & integrations',
+      ],
+      tags: ['React', 'TypeScript', 'Node.js', 'PostgreSQL'],
       tone: 'mint',
-      link: 'https://github.com/abrocodes',
     },
     {
-      id: 'monument',
+      id: 'infra-apis',
       number: '02',
-      title: 'Monument',
-      type: 'Commerce system',
-      description: 'A focused storefront experience that keeps product storytelling expressive while checkout stays quick.',
-      details: 'Monument is a flexible commerce foundation with a typed client, Express services, and REST contracts designed to stay legible as the catalogue grows.',
-      tags: ['TypeScript', 'Express', 'REST API'],
-      tone: 'peach',
-      link: 'https://github.com/abrocodes',
+      category: 'Systems',
+      title: 'Infrastructure & APIs',
+      visualLabel: 'INFRA',
+      description:
+        'Self-hosted Linux servers, containerized deployments, reverse proxies, SSL automation, object storage, and messaging integrations.',
+      details:
+        'Skip brittle hand-deployments and avoidable SaaS overhead. I configure reproducible Docker stacks on Ubuntu VPS environments with HTTPS, self-hosted S3-compatible storage, and custom API gateways.',
+      deliverables: [
+        'Ubuntu VPS provisioning, Docker & Docker Compose stacks',
+        'Nginx reverse proxies & automated Certbot TLS certificates',
+        'Self-hosted S3-compatible storage (MinIO) & presigned uploads',
+        'Database migrations, backups & messaging/WhatsApp API automation',
+      ],
+      tags: ['Docker', 'Linux VPS', 'Nginx', 'MinIO / S3'],
+      tone: 'blue',
     },
     {
-      id: 'relay-room',
+      id: 'seo-visibility',
       number: '03',
-      title: 'Relay room',
-      type: 'Internal tooling',
-      description: 'A live support workspace that gives distributed teams the context they need without adding more noise.',
-      details: 'Relay room brings customer context, lightweight live updates, and deployment-ready workflows into one focused internal tool for support teams.',
-      tags: ['React', 'WebSockets', 'Deployment'],
-      tone: 'blue',
-      link: 'https://github.com/abrocodes',
+      category: 'Search',
+      title: 'SEO & Search Visibility',
+      visualLabel: 'SEARCH',
+      description:
+        'Technical SEO, crawl and indexing setup, structured entity signals, and Google Knowledge Panel optimization for brands and public figures.',
+      details:
+        'Good search presence is structural before it is promotional. I clean up metadata, indexing blockers, and cross-platform entity signals so search engines understand who you are and surface your properties reliably.',
+      deliverables: [
+        'Technical SEO audits, metadata, sitemaps & indexing checks',
+        'Schema markup & consistent structured entity references',
+        'Google Knowledge Panel setup, alignment & link verification',
+        'Search visibility strategy for personal brands and businesses',
+      ],
+      tags: ['Technical SEO', 'Indexing', 'Schema', 'Knowledge Graph'],
+      tone: 'peach',
+    },
+    {
+      id: 'wikipedia-wikidata',
+      number: '04',
+      category: 'Knowledge',
+      title: 'Wikipedia & Wikidata',
+      visualLabel: 'WIKI',
+      description:
+        'Policy-aware article drafting, sourcing and citation cleanup, template and Lua module maintenance, and Wikidata entity creation.',
+      details:
+        'Hands-on encyclopedic editing focused on verifiable sources, clean markup, and technical maintenance across English and Nigerian Pidgin Wikipedia alongside structured Wikidata items.',
+      deliverables: [
+        'Drafting, copyediting & neutrally toned biography/topic cleanup',
+        'Citation formatting & independent source verification',
+        'Broken template, infobox & Lua module debugging',
+        'Wikidata item creation, statements & cross-project linking',
+      ],
+      tags: ['Wikipedia', 'Wikidata', 'Lua / Templates', 'Citations'],
+      tone: 'lilac',
     },
   ],
   skills: [
-    { label: 'MongoDB', detail: 'Data models & queries', mark: 'M' },
-    { label: 'Express', detail: 'Lean APIs & middleware', mark: 'E' },
-    { label: 'React', detail: 'Interfaces with intent', mark: 'R' },
-    { label: 'Node.js', detail: 'Reliable server-side flow', mark: 'N' },
-    { label: 'TypeScript', detail: 'Confidence at scale', mark: 'TS' },
-    { label: 'REST APIs', detail: 'Clear system contracts', mark: 'API' },
-    { label: 'Deployment', detail: 'From local to live', mark: '↗' },
+    { id: 'react-vite', label: 'React & Vite', detail: 'Fast, modular UI', mark: 'UI' },
+    { id: 'typescript', label: 'TypeScript', detail: 'Typed end-to-end', mark: 'TS' },
+    { id: 'tailwind', label: 'Tailwind CSS', detail: 'Responsive styling', mark: 'TW' },
+    { id: 'node-express', label: 'Node & Express', detail: 'REST APIs & middleware', mark: 'N' },
+    { id: 'socketio', label: 'Socket.IO', detail: 'Real-time events', mark: 'RT' },
+    { id: 'postgresql', label: 'PostgreSQL', detail: 'Relational data & SQL', mark: 'PG' },
+    { id: 'mongodb', label: 'MongoDB', detail: 'Document modeling', mark: 'M' },
+    { id: 'docker-vps', label: 'Docker & VPS', detail: 'Linux, Nginx & TLS', mark: 'OPS' },
+    { id: 'minio-s3', label: 'S3 / MinIO', detail: 'Self-hosted storage', mark: 'S3' },
+    { id: 'tech-seo', label: 'Technical SEO', detail: 'Crawl, schema & indexing', mark: 'SEO' },
+    { id: 'knowledge-graph', label: 'Knowledge Graph', detail: 'Entity & panel setup', mark: 'KG' },
+    { id: 'wiki-wikidata', label: 'Wiki & Wikidata', detail: 'Drafting, Lua & templates', mark: 'W' },
   ],
-  // Inside DEFAULT_CONTENT in content.js
-features: [
-  {
-    id: 'independent-ng-profile',
-    publication: 'Independent.ng',
-    domain: 'independent.ng',
-    type: 'Profile',
-    featured: true,
-    // Drafted from your URL slug — replace with the exact live headline
-    title: 'From Lagos to Osogbo: Engineering Software Journey of 20-Year-Old Areo Abraham Temitope',
-    // Replace with a 1–2 sentence excerpt or key angle from the published article
-    excerpt: 'A feature profile highlighting my path into software engineering—from Lagos to Osogbo—and my approach to building dependable web products.',
-    url: 'https://independent.ng/from-lagos-to-osogbo-engineering-software-journey-of-20-year-old-areo-abraham-temitope/',
-    // Fill in the exact publish date from the article
-    dateLabel: 'December 2026', // e.g. 'May 2026'
-    isoDate: '2026-12-16',   // e.g. '2026-05-14' (optional, for valid <time dateTime>)
-    logo: 'https://independent.ng/wp-content/uploads/2026/12/bbdd97d0-330b-4515-9a2d-41bcd4e6aac6.jpeg',      // optional image path later if you add official logos
-  },
-  // To add more features later, just push another object like this:
-  // {
-  //   id: 'future-interview',
-  //   publication: 'TechCabal',
-  //   domain: 'techcabal.com',
-  //   type: 'Interview',
-  //   featured: false,
-  //   title: 'Article or episode headline',
-  //   excerpt: 'Short 1–2 sentence summary of what the piece covered.',
-  //   url: 'https://example.com/article',
-  //   dateLabel: 'Dec 2026',
-  //   isoDate: '2026-12-01',
-  //   logo: '',
-  // },
-],
+  // Kept empty for backward compatibility if your API validates projects as an array.
+  projects: [],
+  features: [
+    {
+      id: 'independent-ng-profile',
+      publication: 'Independent.ng',
+      domain: 'independent.ng',
+      type: 'Profile',
+      featured: true,
+      title: 'From Lagos to Osogbo: Engineering Software Journey of 20-Year-Old Areo Abraham Temitope',
+      excerpt:
+        'A feature profile highlighting my path into software engineering—from Lagos to Osogbo—and my approach to building dependable web products.',
+      url: 'https://independent.ng/from-lagos-to-osogbo-engineering-software-journey-of-20-year-old-areo-abraham-temitope/',
+      dateLabel: 'December 2026',
+      isoDate: '2026-12-16',
+      logo: 'https://independent.ng/wp-content/uploads/2026/12/bbdd97d0-330b-4515-9a2d-41bcd4e6aac6.jpeg',
+    },
+  ],
+}
+
+export const mergeContent = (base, incoming) => {
+  if (!incoming || typeof incoming !== 'object') return base
+  return {
+    ...base,
+    ...incoming,
+    settings: { ...base.settings, ...(incoming.settings || {}) },
+    hero: { ...base.hero, ...(incoming.hero || {}) },
+    about: { ...base.about, ...(incoming.about || {}) },
+    contact: { ...base.contact, ...(incoming.contact || {}) },
+    marquee:
+      Array.isArray(incoming.marquee) && incoming.marquee.length > 0
+        ? incoming.marquee
+        : base.marquee,
+    capabilities:
+      Array.isArray(incoming.capabilities) && incoming.capabilities.length > 0
+        ? incoming.capabilities
+        : base.capabilities,
+    skills:
+      Array.isArray(incoming.skills) && incoming.skills.length > 0
+        ? incoming.skills
+        : base.skills,
+    projects: Array.isArray(incoming.projects) ? incoming.projects : base.projects,
+    features: Array.isArray(incoming.features) ? incoming.features : base.features,
+  }
 }
