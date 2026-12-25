@@ -149,7 +149,7 @@ export const DEFAULT_CONTENT = {
       url: 'https://www.vanguardngr.com/2026/12/nigerian-developer-areo-abraham-builds-tiktok-ranking-platform-for-african-creators/',
       dateLabel: 'December 2026',
       isoDate: '2026-12-25',
-      logo: '', // Replace with a verified Vanguard logo URL or local asset path
+      logo: 'https://cdn.vanguardngr.com/wp-content/uploads/2026/12/tmp-e1798183790274.jpeg', // Replace with a verified Vanguard logo URL or local asset path
     },
     {
       id: 'independent-ng-profile',
