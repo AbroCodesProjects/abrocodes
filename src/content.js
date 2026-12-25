@@ -134,9 +134,19 @@ export const DEFAULT_CONTENT = {
     { id: 'knowledge-graph', label: 'Knowledge Graph', detail: 'Entity & panel setup', mark: 'KG' },
     { id: 'wiki-wikidata', label: 'Wiki & Wikidata', detail: 'Drafting, Lua & templates', mark: 'W' },
   ],
-  // Kept empty for backward compatibility if your API validates projects as an array.
-  projects: [],
-    features: [
+  projects: [
+    {
+      id: 'celeb-board',
+      label: 'Shipped Build',
+      title: 'Celeb Board',
+      summary:
+        'Real-time TikTok creator ranking leaderboard surfacing publicly available stats for Nigerian and African creators. Covered by Vanguard News in December 2026.',
+      url: 'https://celebboard.abrocodes.name.ng',
+      ctaLabel: 'Visit Celeb Board',
+      tags: ['React', 'Socket.IO', 'Live Rankings'],
+    },
+  ],
+  features: [
     {
       id: 'vanguard-ngr-celeb-board',
       publication: 'Vanguard News',
@@ -147,9 +157,9 @@ export const DEFAULT_CONTENT = {
       excerpt:
         'A news feature covering Celeb Board, a TikTok ranking platform I built to surface publicly available creator statistics across Africa.',
       url: 'https://www.vanguardngr.com/2026/12/nigerian-developer-areo-abraham-builds-tiktok-ranking-platform-for-african-creators/',
-      dateLabel: 'December 2026',
+      dateLabel: 'December 25, 2026',
       isoDate: '2026-12-25',
-      logo: 'https://cdn.vanguardngr.com/wp-content/uploads/2026/12/tmp-e1798183790274.jpeg', // Replace with a verified Vanguard logo URL or local asset path
+      logo: '',
     },
     {
       id: 'independent-ng-profile',
@@ -161,9 +171,55 @@ export const DEFAULT_CONTENT = {
       excerpt:
         'A feature profile highlighting my path into software engineering—from Lagos to Osogbo—and my approach to building dependable web products.',
       url: 'https://independent.ng/from-lagos-to-osogbo-engineering-software-journey-of-20-year-old-areo-abraham-temitope/',
-      dateLabel: 'December 2026',
+      dateLabel: 'December 16, 2026',
       isoDate: '2026-12-16',
-      logo: 'https://independent.ng/wp-content/uploads/2026/12/bbdd97d0-330b-4515-9a2d-41bcd4e6aac6.jpeg',
+      logo: '',
+    },
+  ],
+  media: [
+    {
+      id: 'portrait-1',
+      category: 'Portrait',
+      title: 'Areo Abraham Temitope (Abrocodes) — Primary Portrait',
+      caption: 'Approved headshot for editorial features, event bios, and press profiles.',
+      alt: 'Portrait of Areo Abraham Temitope, known as Abrocodes, wearing glasses and a black sweater outdoors',
+      src: '/images/areo-abraham-temitope-image1.webp',
+      credit: 'Areo Abraham Temitope',
+      fit: 'cover',
+      position: 'center 18%',
+    },
+    {
+      id: 'portrait-2',
+      category: 'Portrait',
+      title: 'Areo Abraham Temitope (Abrocodes) — Alternate Portrait',
+      caption: 'Outdoor editorial portrait in patterned vest.',
+      alt: 'Areo Abraham Temitope (Abrocodes) smiling outdoors in a patterned sweater vest and glasses',
+      src: '/images/areo-abraham-temitope-image2.webp',
+      credit: 'Areo Abraham Temitope',
+      fit: 'cover',
+      position: 'center 18%',
+    },
+    {
+      id: 'portrait-3',
+      category: 'Portrait',
+      title: 'Areo Abraham Temitope (Abrocodes) — Vertical Portrait',
+      caption: 'Casual indoor vertical photo; click to view the full uncropped frame.',
+      alt: 'Vertical indoor portrait of Areo Abraham Temitope, known as Abrocodes',
+      src: '/images/areo-abraham-temitope-image3.webp',
+      credit: 'Areo Abraham Temitope',
+      fit: 'cover',
+      position: 'center 16%',
+    },
+    {
+      id: 'brand-logo',
+      category: 'Brand',
+      title: 'Abrocodes Official Logo',
+      caption: 'Primary curly-brace mark and wordmark for light backgrounds.',
+      alt: 'Abrocodes brand logo featuring curly braces around blue OO mark',
+      src: '/images/abrocodes-logo.webp',
+      credit: 'Abrocodes',
+      fit: 'contain',
+      position: 'center',
     },
   ],
 }
@@ -189,7 +245,14 @@ export const mergeContent = (base, incoming) => {
       Array.isArray(incoming.skills) && incoming.skills.length > 0
         ? incoming.skills
         : base.skills,
-    projects: Array.isArray(incoming.projects) ? incoming.projects : base.projects,
+    projects:
+      Array.isArray(incoming.projects) && incoming.projects.length > 0
+        ? incoming.projects
+        : base.projects,
     features: Array.isArray(incoming.features) ? incoming.features : base.features,
+    media:
+      Array.isArray(incoming.media) && incoming.media.length > 0
+        ? incoming.media
+        : base.media,
   }
 }
