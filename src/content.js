@@ -136,13 +136,27 @@ export const DEFAULT_CONTENT = {
   ],
   // Kept empty for backward compatibility if your API validates projects as an array.
   projects: [],
-  features: [
+    features: [
+    {
+      id: 'vanguard-ngr-celeb-board',
+      publication: 'Vanguard News',
+      domain: 'vanguardngr.com',
+      type: 'News',
+      featured: true,
+      title: 'Nigerian developer, Areo Abraham builds TikTok ranking platform for African creators',
+      excerpt:
+        'A news feature covering Celeb Board, a TikTok ranking platform I built to surface publicly available creator statistics across Africa.',
+      url: 'https://www.vanguardngr.com/2026/12/nigerian-developer-areo-abraham-builds-tiktok-ranking-platform-for-african-creators/',
+      dateLabel: 'December 2026',
+      isoDate: '2026-12-25',
+      logo: '', // Replace with a verified Vanguard logo URL or local asset path
+    },
     {
       id: 'independent-ng-profile',
       publication: 'Independent.ng',
       domain: 'independent.ng',
       type: 'Profile',
-      featured: true,
+      featured: false,
       title: 'From Lagos to Osogbo: Engineering Software Journey of 20-Year-Old Areo Abraham Temitope',
       excerpt:
         'A feature profile highlighting my path into software engineering—from Lagos to Osogbo—and my approach to building dependable web products.',
