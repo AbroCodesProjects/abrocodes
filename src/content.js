@@ -159,7 +159,7 @@ export const DEFAULT_CONTENT = {
       url: 'https://www.vanguardngr.com/2026/12/nigerian-developer-areo-abraham-builds-tiktok-ranking-platform-for-african-creators/',
       dateLabel: 'December 25, 2026',
       isoDate: '2026-12-25',
-      logo: '',
+      logo: 'https://cdn.vanguardngr.com/wp-content/uploads/2026/12/tmp-e1798183790274.jpeg',
     },
     {
       id: 'independent-ng-profile',
@@ -173,7 +173,7 @@ export const DEFAULT_CONTENT = {
       url: 'https://independent.ng/from-lagos-to-osogbo-engineering-software-journey-of-20-year-old-areo-abraham-temitope/',
       dateLabel: 'December 16, 2026',
       isoDate: '2026-12-16',
-      logo: '',
+      logo: 'https://independent.ng/wp-content/uploads/2026/12/bbdd97d0-330b-4515-9a2d-41bcd4e6aac6.jpeg',
     },
   ],
   media: [
