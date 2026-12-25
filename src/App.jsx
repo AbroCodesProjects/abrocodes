@@ -1,15 +1,63 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowDownRight, ArrowUpRight, Check, Clipboard, Mail, Menu, X } from 'lucide-react'
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Clipboard,
+  Download,
+  Mail,
+  Menu,
+  X,
+} from 'lucide-react'
 import AdminPage from './Admin.jsx'
 import { DEFAULT_CONTENT, mergeContent } from './content.js'
 import logoImage from './abrocodes_logo.webp'
 
+const SITE_ORIGIN = 'https://abrocodes.name.ng'
 const PROFILE_EMAIL = DEFAULT_CONTENT.settings.email
 
 const safeExternalUrl = (url) => {
   if (typeof url !== 'string') return ''
   const trimmed = url.trim()
   return /^https?:\/\//i.test(trimmed) ? trimmed : ''
+}
+
+const safeMediaSrc = (src) => {
+  if (typeof src !== 'string') return ''
+  const trimmed = src.trim()
+  if (/^https?:\/\//i.test(trimmed)) return trimmed
+  return trimmed.startsWith('/') && !trimmed.startsWith('//') ? trimmed : ''
+}
+
+const copyText = async (text) => {
+  try {
+    await navigator.clipboard.writeText(text)
+  } catch {
+    const textArea = document.createElement('textarea')
+    textArea.value = text
+    textArea.style.position = 'fixed'
+    textArea.style.opacity = '0'
+    document.body.appendChild(textArea)
+    textArea.select()
+    document.execCommand('copy')
+    textArea.remove()
+  }
+}
+
+function PressLogo({ src, alt, fallback }) {
+  const [failed, setFailed] = useState(false)
+  if (!src || failed) return <span className="press-masthead">{fallback}</span>
+  return (
+    <img
+      src={src}
+      alt={alt}
+      className="press-logo"
+      loading="lazy"
+      onError={() => setFailed(true)}
+    />
+  )
 }
 
 function CapabilityVisual({ capability }) {
@@ -76,12 +124,14 @@ function CapabilityVisual({ capability }) {
 function Portfolio() {
   const [content, setContent] = useState(DEFAULT_CONTENT)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [copied, setCopied] = useState(false)
+  const [copiedEmail, setCopiedEmail] = useState(false)
+  const [copiedMediaId, setCopiedMediaId] = useState(null)
   const [activeSection, setActiveSection] = useState('home')
   const [formState, setFormState] = useState({ name: '', email: '', message: '' })
   const [formStatus, setFormStatus] = useState('')
   const [capabilityFilter, setCapabilityFilter] = useState('All')
   const [selectedCapability, setSelectedCapability] = useState(null)
+  const [lightboxIndex, setLightboxIndex] = useState(null)
 
   const profileEmail = content.settings?.email || PROFILE_EMAIL
   const regionTag = content.settings?.regionTag || 'LAGOS → OSOGBO'
@@ -92,28 +142,52 @@ function Portfolio() {
       : Array.isArray(DEFAULT_CONTENT.features)
         ? DEFAULT_CONTENT.features
         : []
-    const flaggedIndex = list.findIndex((item) => item?.featured)
-    if (flaggedIndex <= 0) return list
-    return [
-      list[flaggedIndex],
-      ...list.slice(0, flaggedIndex),
-      ...list.slice(flaggedIndex + 1),
-    ]
+    return [...list].sort((a, b) => {
+      const featDiff = Number(Boolean(b?.featured)) - Number(Boolean(a?.featured))
+      if (featDiff !== 0) return featDiff
+      return String(b?.isoDate || '').localeCompare(String(a?.isoDate || ''))
+    })
   }, [content.features])
 
+  const projects = useMemo(
+    () => (Array.isArray(content.projects) ? content.projects : []),
+    [content.projects],
+  )
+
+  const mediaItems = useMemo(
+    () =>
+      (Array.isArray(content.media) ? content.media : [])
+        .map((item) => ({ ...item, src: safeMediaSrc(item?.src) }))
+        .filter((item) => Boolean(item.src)),
+    [content.media],
+  )
+
+  const heroPhotoIndex = useMemo(() => {
+    const byId = mediaItems.findIndex((item) => item.id === 'portrait-1')
+    if (byId >= 0) return byId
+    return mediaItems.findIndex((item) => item.category === 'Portrait')
+  }, [mediaItems])
+
+  const heroPhoto = heroPhotoIndex >= 0 ? mediaItems[heroPhotoIndex] : null
+
   const [leadFeature, ...moreFeatures] = orderedFeatures
-  const hasFeatures = Boolean(leadFeature)
-  const totalSections = hasFeatures ? '05' : '04'
+  const hasPressOrWork = Boolean(leadFeature) || projects.length > 0
+
+  const pressNum = '02'
+  const skillsNum = hasPressOrWork ? '03' : '02'
+  const aboutNum = hasPressOrWork ? '04' : '03'
+  const contactNum = hasPressOrWork ? '05' : '04'
+  const totalSections = contactNum
 
   const navItems = useMemo(
     () => [
       { label: 'Home', href: '#home', key: 'home' },
+      ...(hasPressOrWork ? [{ label: 'Press', href: '#press', key: 'press' }] : []),
       { label: 'Skills', href: '#skills', key: 'skills' },
       { label: 'About', href: '#about', key: 'about' },
-      ...(hasFeatures ? [{ label: 'Press', href: '#press', key: 'press' }] : []),
       { label: 'Contact', href: '#contact', key: 'contact' },
     ],
-    [hasFeatures],
+    [hasPressOrWork],
   )
 
   const capabilities = useMemo(
@@ -135,7 +209,10 @@ function Portfolio() {
   )
 
   const marqueeItems = useMemo(
-    () => (Array.isArray(content.marquee) && content.marquee.length > 0 ? content.marquee : DEFAULT_CONTENT.marquee),
+    () =>
+      Array.isArray(content.marquee) && content.marquee.length > 0
+        ? content.marquee
+        : DEFAULT_CONTENT.marquee,
     [content.marquee],
   )
 
@@ -149,6 +226,31 @@ function Portfolio() {
       ].filter((item) => Boolean(item.url)),
     [content.settings],
   )
+
+  const mediaSchema = useMemo(() => {
+    if (mediaItems.length === 0) return null
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'ImageGallery',
+      name: 'Abrocodes Press Photos & Brand Assets',
+      url: `${SITE_ORIGIN}/#media`,
+      about: { '@id': `${SITE_ORIGIN}/#person` },
+      associatedMedia: mediaItems.map((item) => ({
+        '@type': 'ImageObject',
+        name: item.title,
+        description: item.caption,
+        contentUrl: item.src.startsWith('http') ? item.src : `${SITE_ORIGIN}${item.src}`,
+        creditText: item.credit || 'Areo Abraham Temitope',
+        creator: {
+          '@type': 'Person',
+          name: 'Areo Abraham Temitope',
+        },
+      })),
+    }
+  }, [mediaItems])
+
+  const activeMedia = lightboxIndex !== null ? mediaItems[lightboxIndex] : null
+  const overlayOpen = Boolean(selectedCapability) || Boolean(activeMedia)
 
   useEffect(() => {
     fetch('/api/content')
@@ -169,37 +271,52 @@ function Portfolio() {
           .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
         if (visible?.target?.id) setActiveSection(visible.target.id)
       },
-      { rootMargin: '-25% 0px -60% 0px', threshold: [0.1, 0.35, 0.65] },
+      { rootMargin: '-20% 0px -45% 0px', threshold: [0.05, 0.25, 0.55] },
     )
     sections.forEach((section) => observer.observe(section))
     return () => observer.disconnect()
   }, [navItems])
 
   useEffect(() => {
-    const closeOnEscape = (event) => event.key === 'Escape' && setSelectedCapability(null)
-    document.addEventListener('keydown', closeOnEscape)
-    document.body.style.overflow = selectedCapability ? 'hidden' : ''
-    return () => {
-      document.removeEventListener('keydown', closeOnEscape)
-      document.body.style.overflow = ''
+    if (!overlayOpen) return undefined
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setSelectedCapability(null)
+        setLightboxIndex(null)
+        return
+      }
+      if (lightboxIndex !== null && mediaItems.length > 1) {
+        if (event.key === 'ArrowRight') {
+          setLightboxIndex((current) => (current + 1) % mediaItems.length)
+        } else if (event.key === 'ArrowLeft') {
+          setLightboxIndex((current) => (current - 1 + mediaItems.length) % mediaItems.length)
+        }
+      }
     }
-  }, [selectedCapability])
+
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown)
+      document.body.style.overflow = previousOverflow
+    }
+  }, [overlayOpen, lightboxIndex, mediaItems.length])
 
   const closeMenu = () => setMenuOpen(false)
 
-  const copyEmail = async () => {
-    try {
-      await navigator.clipboard.writeText(profileEmail)
-    } catch {
-      const textArea = document.createElement('textarea')
-      textArea.value = profileEmail
-      document.body.appendChild(textArea)
-      textArea.select()
-      document.execCommand('copy')
-      textArea.remove()
-    }
-    setCopied(true)
-    window.setTimeout(() => setCopied(false), 2200)
+  const handleCopyEmail = async () => {
+    await copyText(profileEmail)
+    setCopiedEmail(true)
+    window.setTimeout(() => setCopiedEmail(false), 2200)
+  }
+
+  const handleCopyMediaUrl = async (item) => {
+    const fullUrl = item.src.startsWith('http') ? item.src : `${SITE_ORIGIN}${item.src}`
+    await copyText(fullUrl)
+    setCopiedMediaId(item.id)
+    window.setTimeout(() => setCopiedMediaId(null), 2000)
   }
 
   const updateField = (event) => {
@@ -229,7 +346,7 @@ function Portfolio() {
     }
     const subject = encodeURIComponent(`Project enquiry from ${name}`)
     const body = encodeURIComponent(`${message}\n\nReply to: ${email}`)
-    setFormStatus('Opening your email client — almost there.')
+    setFormStatus(`Opening your email app — or email ${profileEmail} directly.`)
     window.location.href = `mailto:${profileEmail}?subject=${subject}&body=${body}`
   }
 
@@ -261,6 +378,7 @@ function Portfolio() {
           </a>
         </nav>
         <button
+          type="button"
           className="menu-toggle"
           aria-label={menuOpen ? 'Close menu' : 'Open menu'}
           aria-expanded={menuOpen}
@@ -277,72 +395,122 @@ function Portfolio() {
             <span className="rail-line" />
             <span>NG · WAT</span>
           </div>
+
           <div className="availability-pill reveal-up">
             <span className="pulse-dot" />
             {content.hero.availability}
             <span className="availability-year">{content.hero.year}</span>
           </div>
-          <div className="hero-heading reveal-up delay-1">
-            <p className="eyebrow">{content.hero.eyebrow}</p>
-            <h1>
-              Hey, I&apos;m <span className="hero-name">{content.hero.name}</span>
-              <br />
-              I build <span className="hero-accent">{content.hero.accent}</span>
-              <br />
-              {content.hero.titleTail}
-            </h1>
-          </div>
-          <div className="hero-grid">
-            <div className="hero-copy reveal-up delay-2">
+
+          <div className="hero-layout">
+            <div className="hero-main-col reveal-up delay-1">
+              <p className="eyebrow">{content.hero.eyebrow}</p>
+              <h1>
+                Hey, I&apos;m <span className="hero-name">{content.hero.name}</span>
+                <br />
+                I build <span className="hero-accent">{content.hero.accent}</span>
+                <br />
+                {content.hero.titleTail}
+              </h1>
               <p className="intro-copy">{content.hero.description}</p>
               <div className="hero-actions">
                 <a className="button button-primary" href="#contact">
                   Hire me <ArrowUpRight size={17} />
                 </a>
-                <button className="button button-secondary" onClick={copyEmail}>
-                  {copied ? <Check size={17} /> : <Clipboard size={17} />}
-                  {copied ? 'Email copied' : 'Copy email'}
+                <button type="button" className="button button-secondary" onClick={handleCopyEmail}>
+                  {copiedEmail ? <Check size={17} /> : <Clipboard size={17} />}
+                  {copiedEmail ? 'Email copied' : 'Copy email'}
                 </button>
               </div>
-              <div className="micro-note">
-                <span className="micro-index">01</span>
-                {content.hero.microNote}
-              </div>
+              {orderedFeatures.length > 0 && (
+                <div className="hero-proof-strip" aria-label="Press mentions">
+                  <span className="hero-proof-label">Featured in</span>
+                  {orderedFeatures.slice(0, 2).map((item) => (
+                    <a key={item.id || item.publication} className="hero-proof-chip" href="#press">
+                      {item.publication} <ArrowUpRight size={12} />
+                    </a>
+                  ))}
+                  {mediaItems.length > 0 && (
+                    <a className="hero-proof-chip" href="#media">
+                      Press kit <ArrowDownRight size={12} />
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
-            <div className="hero-art reveal-up delay-3" aria-label="Abstract code sculpture">
-              <div className="art-topline">
-                <span>ABRO / CAPABILITIES</span>
-                <span>SCROLL TO EXPLORE</span>
+
+            {heroPhoto ? (
+              <div className="hero-art has-photo reveal-up delay-2">
+                <div className="art-topline">
+                  <span>{regionTag}</span>
+                  <span>UTC +01:00</span>
+                </div>
+                <button
+                  type="button"
+                  className="hero-portrait-btn"
+                  onClick={() => setLightboxIndex(heroPhotoIndex)}
+                  aria-label="Expand portrait of Areo Abraham Temitope"
+                >
+                  <img
+                    src={heroPhoto.src}
+                    alt={heroPhoto.alt}
+                    className="hero-portrait-img"
+                    style={{
+                      objectFit: heroPhoto.fit || 'cover',
+                      objectPosition: heroPhoto.position || 'center 18%',
+                    }}
+                    loading="eager"
+                    fetchPriority="high"
+                  />
+                </button>
+                <div className="art-bottomline">
+                  <span>AREO ABRAHAM TEMITOPE</span>
+                  <button
+                    type="button"
+                    className="hero-expand-link"
+                    onClick={() => setLightboxIndex(heroPhotoIndex)}
+                  >
+                    Expand <ArrowUpRight size={13} />
+                  </button>
+                </div>
               </div>
-              <div className="art-stage">
-                <div className="orbit orbit-one" />
-                <div className="orbit orbit-two" />
-                <div className="code-sculpture">
-                  <span className="code-slash">&lt;/&gt;</span>
-                  <span className="code-caption">
-                    thoughtful
+            ) : (
+              <div className="hero-art reveal-up delay-2" aria-label="Abstract code sculpture">
+                <div className="art-topline">
+                  <span>ABRO / CAPABILITIES</span>
+                  <span>SCROLL TO EXPLORE</span>
+                </div>
+                <div className="art-stage">
+                  <div className="orbit orbit-one" />
+                  <div className="orbit orbit-two" />
+                  <div className="code-sculpture">
+                    <span className="code-slash">&lt;/&gt;</span>
+                    <span className="code-caption">
+                      thoughtful
+                      <br />
+                      by default
+                    </span>
+                  </div>
+                  <div className="art-coordinate">
+                    {regionTag}
                     <br />
-                    by default
+                    UTC +01:00
+                  </div>
+                  <div className="art-spark spark-one">✦</div>
+                  <div className="art-spark spark-two">+</div>
+                </div>
+                <div className="art-bottomline">
+                  <span>WEB · INFRA · SEARCH · WIKI</span>
+                  <span className="scroll-arrow">
+                    <ArrowDownRight size={17} />
                   </span>
                 </div>
-                <div className="art-coordinate">
-                  {regionTag}
-                  <br />
-                  UTC +01:00
-                </div>
-                <div className="art-spark spark-one">✦</div>
-                <div className="art-spark spark-two">+</div>
               </div>
-              <div className="art-bottomline">
-                <span>WEB · INFRA · SEARCH · WIKI</span>
-                <span className="scroll-arrow">
-                  <ArrowDownRight size={17} />
-                </span>
-              </div>
-            </div>
+            )}
           </div>
+
           <div className="hero-footer-line reveal-up delay-3">
-            <span>Scroll to explore capabilities</span>
+            <span>{content.hero.microNote}</span>
             <span className="line" />
             <span>01 / {totalSections}</span>
           </div>
@@ -363,10 +531,164 @@ function Portfolio() {
           </div>
         </section>
 
+        {hasPressOrWork && (
+          <section className="featured section-pad" id="press" aria-labelledby="featured-heading">
+            <div className="section-heading">
+              <div>
+                <p className="section-kicker">{pressNum} / Press &amp; shipped work</p>
+                <h2 id="featured-heading">
+                  Proof over
+                  <br />
+                  <em>promises.</em>
+                </h2>
+              </div>
+              <p className="section-side-copy">
+                Independent press coverage and live software built by Areo Abraham Temitope (Abrocodes).
+              </p>
+            </div>
+
+            {leadFeature && (() => {
+              const leadUrl = safeExternalUrl(leadFeature.url)
+              return (
+                <>
+                  <article className="press-feature">
+                    <div className="press-feature-meta">
+                      <div className="press-index-row">
+                        <span className="press-number">01</span>
+                        <span className="press-badge">Featured Press</span>
+                      </div>
+
+                      <div className="press-publication">
+                        <PressLogo
+                          src={safeExternalUrl(leadFeature.logo)}
+                          alt={`${leadFeature.publication} logo`}
+                          fallback={leadFeature.publication}
+                        />
+                        {leadFeature.domain && <span className="press-domain">{leadFeature.domain}</span>}
+                      </div>
+
+                      <div className="press-meta-tags">
+                        {leadFeature.type && <span>{leadFeature.type}</span>}
+                        {leadFeature.dateLabel &&
+                          (leadFeature.isoDate ? (
+                            <time dateTime={leadFeature.isoDate}>{leadFeature.dateLabel}</time>
+                          ) : (
+                            <span>{leadFeature.dateLabel}</span>
+                          ))}
+                      </div>
+                    </div>
+
+                    <div className="press-feature-body">
+                      <h3>{leadFeature.title}</h3>
+                      {leadFeature.excerpt && <p className="press-excerpt">{leadFeature.excerpt}</p>}
+                      {leadUrl && (
+                        <a
+                          className="press-cta"
+                          href={leadUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`Read "${leadFeature.title}" on ${leadFeature.publication}`}
+                        >
+                          Read full article <ArrowUpRight size={16} />
+                        </a>
+                      )}
+                    </div>
+                  </article>
+
+                  {moreFeatures.length > 0 && (
+                    <ol className="press-list" start={2} aria-label="More press features">
+                      {moreFeatures.map((item, idx) => {
+                        const itemUrl = safeExternalUrl(item.url)
+                        const number = String(idx + 2).padStart(2, '0')
+                        const key = item.id || `${item.publication}-${idx}`
+                        const rowContent = (
+                          <>
+                            <span className="press-row-index">{number}</span>
+                            <span className="press-row-pub">{item.publication}</span>
+                            <span className="press-row-title">{item.title}</span>
+                            <span className="press-row-meta">
+                              {item.type && <span>{item.type}</span>}
+                              {item.dateLabel && <span>{item.dateLabel}</span>}
+                            </span>
+                            {itemUrl && (
+                              <span className="press-row-arrow" aria-hidden="true">
+                                <ArrowUpRight size={17} />
+                              </span>
+                            )}
+                          </>
+                        )
+
+                        return (
+                          <li key={key}>
+                            {itemUrl ? (
+                              <a
+                                className="press-row"
+                                href={itemUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                {rowContent}
+                              </a>
+                            ) : (
+                              <div className="press-row is-static">{rowContent}</div>
+                            )}
+                          </li>
+                        )
+                      })}
+                    </ol>
+                  )}
+                </>
+              )
+            })()}
+
+            {projects.length > 0 && (
+              <div className="project-strip" aria-label="Featured builds">
+                {projects.map((project, idx) => {
+                  const projectUrl = safeExternalUrl(project.url)
+                  return (
+                    <article className="project-card" key={project.id || `${project.title}-${idx}`}>
+                      <div className="project-card-top">
+                        <span className="project-kicker">{project.label || 'Shipped Build'}</span>
+                        {projectUrl && (
+                          <a
+                            className="project-link"
+                            href={projectUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            {project.ctaLabel || 'Open project'} <ArrowUpRight size={15} />
+                          </a>
+                        )}
+                      </div>
+                      <h3>{project.title}</h3>
+                      {project.summary && <p>{project.summary}</p>}
+                      {Array.isArray(project.tags) && project.tags.length > 0 && (
+                        <div className="project-tags">
+                          {project.tags.map((tag) => (
+                            <span key={tag}>{tag}</span>
+                          ))}
+                        </div>
+                      )}
+                    </article>
+                  )
+                })}
+              </div>
+            )}
+
+            <div className="press-endnote">
+              <span className="line" />
+              <span>More features &amp; builds coming soon</span>
+              <a href="#contact">
+                Media enquiries <ArrowUpRight size={15} />
+              </a>
+            </div>
+          </section>
+        )}
+
         <section className="capabilities section-pad" id="skills">
           <div className="section-heading">
             <div>
-              <p className="section-kicker">02 / Capabilities</p>
+              <p className="section-kicker">{skillsNum} / Capabilities</p>
               <h2>
                 Skills built for
                 <br />
@@ -382,7 +704,9 @@ function Portfolio() {
             <div className="filter-buttons">
               {filters.map((filter) => (
                 <button
+                  type="button"
                   key={filter}
+                  aria-pressed={capabilityFilter === filter}
                   className={capabilityFilter === filter ? 'active' : ''}
                   onClick={() => setCapabilityFilter(filter)}
                 >
@@ -398,6 +722,7 @@ function Portfolio() {
           <div className={`capability-list ${visibleCapabilities.length === 1 ? 'is-single' : ''}`}>
             {visibleCapabilities.map((capability, idx) => (
               <button
+                type="button"
                 className={`capability-card ${capability.tone || 'mint'}`}
                 onClick={() => setSelectedCapability(capability)}
                 key={capability.id || `${capability.title}-${idx}`}
@@ -443,7 +768,7 @@ function Portfolio() {
 
         <section className="about section-pad" id="about">
           <div className="about-topline">
-            <p className="section-kicker">03 / The person behind the stack</p>
+            <p className="section-kicker">{aboutNum} / The person behind the stack</p>
             <span className="about-coordinate">AREO ABRAHAM TEMITOPE / ABROCODES</span>
           </div>
           <div className="about-layout">
@@ -464,6 +789,7 @@ function Portfolio() {
               </a>
             </div>
           </div>
+
           <div className="skills-wrap">
             <div className="skills-label">
               <span>Technical toolkit /</span>
@@ -479,136 +805,73 @@ function Portfolio() {
               ))}
             </div>
           </div>
-        </section>
 
-        {leadFeature && (() => {
-          const leadUrl = safeExternalUrl(leadFeature.url)
-          const leadIndex = '01'
-
-          return (
-            <section className="featured section-pad" id="press" aria-labelledby="featured-heading">
-              <div className="section-heading">
-                <div>
-                  <p className="section-kicker">04 / Featured in</p>
-                  <h2 id="featured-heading">
-                    Selected press
-                    <br />
-                    <em>&amp; recognition.</em>
-                  </h2>
-                </div>
-                <p className="section-side-copy">
-                  Conversations, profiles, and write-ups covering the work and the path behind it.
-                </p>
-              </div>
-
-              <article className="press-feature">
-                <div className="press-feature-meta">
-                  <div className="press-index-row">
-                    <span className="press-number">{leadIndex}</span>
-                    <span className="press-badge">Featured</span>
-                  </div>
-
-                  <div className="press-publication">
-                    {leadFeature.logo ? (
-                      <img
-                        src={leadFeature.logo}
-                        alt={`${leadFeature.publication} logo`}
-                        className="press-logo"
-                      />
-                    ) : (
-                      <span className="press-masthead">{leadFeature.publication}</span>
-                    )}
-                    {leadFeature.domain && <span className="press-domain">{leadFeature.domain}</span>}
-                  </div>
-
-                  <div className="press-meta-tags">
-                    {leadFeature.type && <span>{leadFeature.type}</span>}
-                    {leadFeature.dateLabel &&
-                      (leadFeature.isoDate ? (
-                        <time dateTime={leadFeature.isoDate}>{leadFeature.dateLabel}</time>
-                      ) : (
-                        <span>{leadFeature.dateLabel}</span>
-                      ))}
-                  </div>
-                </div>
-
-                <div className="press-feature-body">
-                  <h3>{leadFeature.title}</h3>
-                  {leadFeature.excerpt && <p className="press-excerpt">{leadFeature.excerpt}</p>}
-                  {leadUrl && (
-                    <a
-                      className="press-cta"
-                      href={leadUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`Read "${leadFeature.title}" on ${leadFeature.publication}`}
-                    >
-                      Read full article <ArrowUpRight size={16} />
-                    </a>
-                  )}
-                </div>
-              </article>
-
-              {moreFeatures.length > 0 && (
-                <ol className="press-list" start={2} aria-label="More press features">
-                  {moreFeatures.map((item, idx) => {
-                    const itemUrl = safeExternalUrl(item.url)
-                    const number = String(idx + 2).padStart(2, '0')
-                    const key = item.id || `${item.publication}-${idx}`
-                    const rowContent = (
-                      <>
-                        <span className="press-row-index">{number}</span>
-                        <span className="press-row-pub">{item.publication}</span>
-                        <span className="press-row-title">{item.title}</span>
-                        <span className="press-row-meta">
-                          {item.type && <span>{item.type}</span>}
-                          {item.dateLabel && <span>{item.dateLabel}</span>}
-                        </span>
-                        {itemUrl && (
-                          <span className="press-row-arrow" aria-hidden="true">
-                            <ArrowUpRight size={17} />
-                          </span>
-                        )}
-                      </>
-                    )
-
-                    return (
-                      <li key={key}>
-                        {itemUrl ? (
-                          <a
-                            className="press-row"
-                            href={itemUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            {rowContent}
-                          </a>
-                        ) : (
-                          <div className="press-row is-static">{rowContent}</div>
-                        )}
-                      </li>
-                    )
-                  })}
-                </ol>
+          {mediaItems.length > 0 && (
+            <div className="media-wrap" id="media" aria-labelledby="media-heading">
+              {mediaSchema && (
+                <script
+                  type="application/ld+json"
+                  dangerouslySetInnerHTML={{ __html: JSON.stringify(mediaSchema) }}
+                />
               )}
-
-              <div className="press-endnote">
-                <span className="line" />
-                <span>More features coming soon</span>
-                <a href="#contact">
-                  Media enquiries <ArrowUpRight size={15} />
-                </a>
+              <div className="media-header">
+                <div>
+                  <p className="media-kicker">Press photos &amp; brand assets /</p>
+                  <h3 id="media-heading">Approved imagery for features &amp; profiles.</h3>
+                </div>
+                <span className="media-count">
+                  {mediaItems.length} {mediaItems.length === 1 ? 'asset' : 'assets'} · click to expand
+                </span>
               </div>
-            </section>
-          )
-        })()}
+
+              <div className="media-grid">
+                {mediaItems.map((item, idx) => (
+                  <figure className="media-card" key={item.id || `${item.src}-${idx}`}>
+                    <button
+                      type="button"
+                      className={`media-thumb-btn ${item.fit === 'contain' ? 'is-contain' : ''}`}
+                      onClick={() => setLightboxIndex(idx)}
+                      aria-label={`View full image: ${item.title}`}
+                    >
+                      <img
+                        src={item.src}
+                        alt={item.alt}
+                        loading="lazy"
+                        className={`media-thumb ${item.fit === 'contain' ? 'is-contain' : ''}`}
+                        style={{
+                          objectPosition: item.position || 'center 18%',
+                        }}
+                      />
+                    </button>
+                    <figcaption className="media-meta">
+                      <span className="media-category">{item.category}</span>
+                      <strong>{item.title}</strong>
+                      {item.caption && <p>{item.caption}</p>}
+                      <div className="media-actions">
+                        <a href={item.src} download className="media-action-btn">
+                          <Download size={13} /> Download
+                        </a>
+                        <button
+                          type="button"
+                          className="media-action-btn"
+                          onClick={() => handleCopyMediaUrl(item)}
+                        >
+                          {copiedMediaId === item.id ? <Check size={13} /> : <Clipboard size={13} />}
+                          {copiedMediaId === item.id ? 'Copied' : 'Copy URL'}
+                        </button>
+                      </div>
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
 
         <section className="contact section-pad" id="contact">
           <div className="contact-card">
             <div className="contact-topline">
-              <p className="section-kicker">
-                {hasFeatures ? '05' : '04'} / Let&apos;s make something useful
-              </p>
+              <p className="section-kicker">{contactNum} / Let&apos;s make something useful</p>
               <span className="contact-status">
                 <span className="pulse-dot" /> Freelance &amp; white-label ready
               </span>
@@ -621,9 +884,20 @@ function Portfolio() {
                   <em>{content.contact.headingAccent}</em>
                 </h2>
                 <p>{content.contact.description}</p>
-                <a className="contact-email" href={`mailto:${profileEmail}`}>
-                  {profileEmail} <ArrowUpRight size={18} />
-                </a>
+                <div className="contact-email-row">
+                  <a className="contact-email" href={`mailto:${profileEmail}`}>
+                    {profileEmail} <ArrowUpRight size={18} />
+                  </a>
+                  <button
+                    type="button"
+                    className="contact-copy-btn"
+                    onClick={handleCopyEmail}
+                    aria-label="Copy email address"
+                  >
+                    {copiedEmail ? <Check size={14} /> : <Clipboard size={14} />}
+                    {copiedEmail ? 'Copied' : 'Copy'}
+                  </button>
+                </div>
               </div>
               <form className="contact-form" onSubmit={submitForm}>
                 <label>
@@ -691,11 +965,13 @@ function Portfolio() {
                 <ArrowUpRight size={15} /> {item.label}
               </a>
             ))}
+            {mediaItems.length > 0 && (
+              <a href="#media">
+                <ArrowUpRight size={15} /> Press photos
+              </a>
+            )}
             <a href={`mailto:${profileEmail}`}>
               <Mail size={15} /> Email
-            </a>
-            <a href="/admin">
-              Admin editor <ArrowUpRight size={15} />
             </a>
           </div>
         </div>
@@ -721,6 +997,7 @@ function Portfolio() {
             aria-labelledby="capability-modal-title"
           >
             <button
+              type="button"
               className="modal-close"
               onClick={() => setSelectedCapability(null)}
               aria-label="Close capability details"
@@ -768,12 +1045,83 @@ function Portfolio() {
           </article>
         </div>
       )}
+
+      {activeMedia && (
+        <div
+          className="lightbox-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={activeMedia.title}
+          onMouseDown={(event) => event.target === event.currentTarget && setLightboxIndex(null)}
+        >
+          <div className="lightbox-inner">
+            <button
+              type="button"
+              className="lightbox-close"
+              onClick={() => setLightboxIndex(null)}
+              aria-label="Close photo preview"
+            >
+              <X size={20} />
+            </button>
+
+            <div className={`lightbox-stage ${activeMedia.fit === 'contain' ? 'is-contain' : ''}`}>
+              <img src={activeMedia.src} alt={activeMedia.alt} className="lightbox-img" />
+            </div>
+
+            <div className="lightbox-bar">
+              <div className="lightbox-info">
+                <strong>{activeMedia.title}</strong>
+                <span>
+                  {lightboxIndex + 1} / {mediaItems.length} · Credit:{' '}
+                  {activeMedia.credit || 'Areo Abraham Temitope'}
+                </span>
+              </div>
+              <div className="lightbox-controls">
+                {mediaItems.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      className="lightbox-btn"
+                      onClick={() =>
+                        setLightboxIndex((current) => (current - 1 + mediaItems.length) % mediaItems.length)
+                      }
+                      aria-label="Previous image"
+                    >
+                      <ChevronLeft size={16} /> Prev
+                    </button>
+                    <button
+                      type="button"
+                      className="lightbox-btn"
+                      onClick={() => setLightboxIndex((current) => (current + 1) % mediaItems.length)}
+                      aria-label="Next image"
+                    >
+                      Next <ChevronRight size={16} />
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  className="lightbox-btn"
+                  onClick={() => handleCopyMediaUrl(activeMedia)}
+                >
+                  {copiedMediaId === activeMedia.id ? <Check size={14} /> : <Clipboard size={14} />}
+                  {copiedMediaId === activeMedia.id ? 'Copied' : 'Copy URL'}
+                </button>
+                <a href={activeMedia.src} download className="lightbox-btn is-primary">
+                  <Download size={14} /> Download
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
 
 function App() {
-  return window.location.pathname === '/admin' ? <AdminPage /> : <Portfolio />
+  const path = window.location.pathname.replace(/\/+$/, '')
+  return path === '/admin' ? <AdminPage /> : <Portfolio />
 }
 
 export default App
