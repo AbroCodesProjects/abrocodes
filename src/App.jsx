@@ -229,6 +229,7 @@ function Portfolio() {
 
   const mediaSchema = useMemo(() => {
     if (mediaItems.length === 0) return null
+    const year = new Date().getFullYear()
     return {
       '@context': 'https://schema.org',
       '@type': 'ImageGallery',
@@ -241,6 +242,10 @@ function Portfolio() {
         description: item.caption,
         contentUrl: item.src.startsWith('http') ? item.src : `${SITE_ORIGIN}${item.src}`,
         creditText: item.credit || 'Areo Abraham Temitope',
+        copyrightNotice: item.copyrightNotice || `© ${year} Areo Abraham Temitope`,
+        license: safeExternalUrl(item.license) || `${SITE_ORIGIN}/#media`,
+        acquireLicensePage:
+          safeExternalUrl(item.acquireLicensePage) || `${SITE_ORIGIN}/#contact`,
         creator: {
           '@type': 'Person',
           name: 'Areo Abraham Temitope',
@@ -248,6 +253,7 @@ function Portfolio() {
       })),
     }
   }, [mediaItems])
+
 
   const activeMedia = lightboxIndex !== null ? mediaItems[lightboxIndex] : null
   const overlayOpen = Boolean(selectedCapability) || Boolean(activeMedia)
@@ -816,6 +822,11 @@ function Portfolio() {
               )}
               <div className="media-header">
                 <div>
+                  <p className="media-usage-note">
+  Editorial and press use is permitted with credit to Areo Abraham Temitope (Abrocodes).
+  For commercial reuse or other permissions,{' '}
+  <a href="#contact">get in touch</a>.
+</p>
                   <p className="media-kicker">Press photos &amp; brand assets /</p>
                   <h3 id="media-heading">Approved imagery for features &amp; profiles.</h3>
                 </div>
