@@ -254,6 +254,8 @@ button { color: inherit; }
 .media-wrap { margin-top: 76px; padding-top: 42px; border-top: 1px solid var(--line-dark); }
 .media-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 26px; }
 .media-kicker { margin: 0 0 8px; color: #797d78; font: 10px var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+.media-usage-note { margin: -12px 0 22px; color: #555a56; font-size: 12.5px; }
+.media-usage-note a { text-decoration: underline; color: var(--ink); }
 .media-header h3 { margin: 0; color: var(--ink); font-size: clamp(1.5rem, 2.5vw, 2.15rem); letter-spacing: -.045em; line-height: 1.08; }
 .media-count { color: #777b76; font: 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
 .media-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; }
